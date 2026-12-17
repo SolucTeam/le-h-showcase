@@ -451,47 +451,6 @@
   background-position: 0% 0;
 }
 
-/* ===== Hero "Hype" ===== */
-/* 3. Hype: title shouted line by line, impact flash, then the photo pulses on the beat */
-section[data-fx="hype"] .hero-line {
-  opacity: 0;
-  transform-origin: left bottom;
-  animation: hype-slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
-}
-section[data-fx="hype"] .hero-line:nth-child(1) { animation-delay: 0.25s; }
-section[data-fx="hype"] .hero-line:nth-child(2) { animation-delay: 0.6s; }
-section[data-fx="hype"] .hero-line:nth-child(3) { animation-delay: 0.95s; }
-@keyframes hype-slam {
-  0% { opacity: 0; transform: scale(1.9) translateY(-0.1em); filter: blur(10px); }
-  55% { opacity: 1; transform: scale(0.96); filter: blur(0); }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-.fx-impact {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 30% 70%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 70%);
-  mix-blend-mode: screen;
-  opacity: 0;
-  animation: hype-impact 0.7s ease-out 1.15s forwards, hype-beat-flash 1.875s ease-out 1.85s infinite;
-}
-@keyframes hype-impact {
-  0% { opacity: 0.9; }
-  100% { opacity: 0; }
-}
-@keyframes hype-beat-flash {
-  0% { opacity: 0.22; }
-  30%, 100% { opacity: 0; }
-}
-section[data-fx="hype"] .hero-photo {
-  animation: hype-beat 0.9375s cubic-bezier(0.2, 0.8, 0.3, 1) 1.15s infinite;
-}
-@keyframes hype-beat {
-  0% { transform: scale(1.035); }
-  35%, 100% { transform: scale(1); }
-}
-
 /* ===== Release card: a small vinyl slides out of the sleeve and spins on hover ===== */
 .mini-vinyl {
   position: absolute;
@@ -523,6 +482,14 @@ section[data-fx="hype"] .hero-photo {
 @keyframes mini-spin {
   from { transform: translateX(38%) rotate(0deg); }
   to { transform: translateX(38%) rotate(360deg); }
+}
+
+/* ===== Horizontal carousels: hide the scrollbar, keep swipe ===== */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* ===== Outlined display text ===== */
@@ -577,15 +544,6 @@ section[data-fx="hype"] .hero-photo {
   .mini-vinyl {
     transition: none !important;
     animation: none !important;
-  }
-  .fx-impact,
-  section[data-fx="hype"] .hero-photo {
-    animation: none !important;
-    opacity: 0;
-  }
-  section[data-fx="hype"] .hero-line {
-    animation: none !important;
-    opacity: 1;
   }
   .lineup-content {
     opacity: 1 !important;

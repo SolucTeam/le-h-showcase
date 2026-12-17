@@ -503,6 +503,7 @@ function Magnetic({
 // Tap the video (or the speaker) to toggle sound for the whole relay.
 function ReelCard({
   src,
+  loop = false,
   poster,
   tag,
   n,
@@ -513,6 +514,7 @@ function ReelCard({
   onToggleMute,
 }: {
   src: string | undefined;
+  loop?: boolean;
   poster: string;
   tag: string;
   n: string;
@@ -578,6 +580,7 @@ function ReelCard({
             ref={videoRef}
             src={src}
             poster={poster}
+            loop={loop}
             muted={muted}
             playsInline
             preload={preload}
@@ -657,6 +660,69 @@ function ReelCard({
 
 // Coordinates the reel relay: one tile plays at a time, and each `ended` event
 // advances to the next tile, looping. Only runs while the grid is on-screen.
+// Index of the card centred in a horizontal scroll-snap row (mobile carousels).
+function useSnapIndex(ref: React.RefObject<HTMLElement | null>, count: number) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => {
+      const first = el.children[0] as HTMLElement | undefined;
+      if (!first) return;
+      const step = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
+      setIndex(Math.max(0, Math.min(count - 1, Math.round(el.scrollLeft / step))));
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [ref, count]);
+  const goTo = (i: number) => {
+    const el = ref.current;
+    const child = el?.children[i] as HTMLElement | undefined;
+    if (el && child)
+      el.scrollTo({
+        left: child.offsetLeft - el.offsetLeft - (el.clientWidth - child.offsetWidth) / 2,
+        behavior: "smooth",
+      });
+  };
+  return [index, goTo] as const;
+}
+
+// Dots under a mobile carousel: show position and let users jump to a card.
+function SnapDots({
+  count,
+  index,
+  onSelect,
+}: {
+  count: number;
+  index: number;
+  onSelect: (i: number) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="md:hidden mt-5 flex justify-center gap-1">
+      {Array.from({ length: count }).map((_, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => onSelect(i)}
+          aria-label={`${t("carousel.goto")} ${i + 1}`}
+          aria-current={i === index}
+          className="flex h-11 w-8 items-center justify-center cursor-pointer"
+        >
+          <span
+            className={`block h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-accent" : "w-1.5 bg-white/30"}`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Mobile: horizontal swipe row with snap; desktop: regular 3-column grid.
+const CAROUSEL_ROW =
+  "flex md:grid md:grid-cols-3 gap-4 md:gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar -mx-6 px-6 md:mx-0 md:px-0";
+const CAROUSEL_ITEM = "shrink-0 basis-[80%] snap-center md:basis-auto";
+
 function ReelGrid({
   reels,
 }: {
@@ -672,7 +738,7 @@ function ReelGrid({
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMobile(window.matchMedia("(max-width: 768px)").matches);
+    setMobile(window.matchMedia("(max-width: 767px)").matches);
     const el = wrapRef.current;
     if (!el) return;
     const near = new IntersectionObserver(
@@ -693,27 +759,38 @@ function ReelGrid({
     };
   }, []);
 
-  const advance = () => setActive((i) => (i + 1) % reels.length);
+  // On mobile the centred card plays (and loops); on desktop the tiles relay one after another.
+  const [snapIndex, goTo] = useSnapIndex(wrapRef, reels.length);
+  useEffect(() => {
+    if (mobile) setActive(snapIndex);
+  }, [mobile, snapIndex]);
+  const advance = () => {
+    if (!mobile) setActive((i) => (i + 1) % reels.length);
+  };
   const toggleMute = () => setMuted((m) => !m);
 
   return (
-    <div ref={wrapRef} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-      {reels.map((r, i) => (
-        <Reveal key={r.n} delay={i * 60}>
-          <ReelCard
-            src={armed ? (mobile && r.srcMobile ? r.srcMobile : r.src) : undefined}
-            poster={r.poster}
-            tag={r.tag}
-            n={r.n}
-            active={i === active && inView}
-            muted={muted}
-            preload={i === active && inView ? "auto" : "none"}
-            onEnded={advance}
-            onToggleMute={toggleMute}
-          />
-        </Reveal>
-      ))}
-    </div>
+    <Reveal rise={false}>
+      <div ref={wrapRef} className={CAROUSEL_ROW}>
+        {reels.map((r, i) => (
+          <div key={r.n} className={CAROUSEL_ITEM}>
+            <ReelCard
+              loop={mobile}
+              src={armed ? (mobile && r.srcMobile ? r.srcMobile : r.src) : undefined}
+              poster={r.poster}
+              tag={r.tag}
+              n={r.n}
+              active={i === active && inView}
+              muted={muted}
+              preload={i === active && inView ? "auto" : "none"}
+              onEnded={advance}
+              onToggleMute={toggleMute}
+            />
+          </div>
+        ))}
+      </div>
+      <SnapDots count={reels.length} index={snapIndex} onSelect={goTo} />
+    </Reveal>
   );
 }
 
@@ -796,6 +873,8 @@ function Index() {
   const BRANDS = ["JD Sports", "Salomon"];
   const CITIES_COUNT = t("stages.cities.list").split(" · ").length;
   const [storyOpen, setStoryOpen] = useState(false);
+  const prestRef = useRef<HTMLDivElement>(null);
+  const [prestIndex, prestGoTo] = useSnapIndex(prestRef, 3);
 
   // Booking e-mail opens with a subject and a short brief to fill in.
   const bookingHref = `mailto:${BOOKING_EMAIL}?subject=${encodeURIComponent(t("cta.mail.subject"))}&body=${encodeURIComponent(t("cta.mail.body"))}`;
@@ -846,10 +925,10 @@ function Index() {
         </a>
         <div className="hidden md:flex gap-8 text-xs font-bold uppercase tracking-[0.2em] text-white absolute left-1/2 -translate-x-1/2">
           <a
-            href="#prestations"
+            href="#about"
             className="nav-link inline-flex items-center min-h-11 hover:text-accent transition-colors"
           >
-            {t("nav.prestations")}
+            {t("nav.about")}
           </a>
           <a
             href="#showreel"
@@ -858,10 +937,10 @@ function Index() {
             {t("nav.showreel")}
           </a>
           <a
-            href="#about"
+            href="#prestations"
             className="nav-link inline-flex items-center min-h-11 hover:text-accent transition-colors"
           >
-            {t("nav.about")}
+            {t("nav.prestations")}
           </a>
         </div>
         <div className="flex items-center gap-2 sm:gap-4">
@@ -879,32 +958,25 @@ function Index() {
         {/* ====== Hero ====== */}
         <section
           ref={spotRef}
-          data-fx="hype"
           className="relative min-h-svh md:h-screen md:min-h-[700px] flex flex-col justify-end p-6 pt-32 pb-20 md:p-16 md:pb-24 overflow-hidden noise"
           style={{ ["--mx" as string]: "50%", ["--my" as string]: "50%" } as React.CSSProperties}
         >
-          {/* Aurora warm background */}
-          <div className="aurora-bg" aria-hidden="true" style={{ animation: "none" }} />
-
-          {/* Video background */}
-          <div className="absolute inset-0 z-0" aria-hidden="true">
+          {/* Photo: full screen on mobile, right-hand editorial panel on desktop */}
+          <div className="absolute inset-0 md:left-[38%] z-0" aria-hidden="true">
             <img
               src={heroImg}
               srcSet={`${heroSmall} 828w, ${heroImg} 1170w`}
-              sizes="100vw"
+              sizes="(min-width: 768px) 62vw, 100vw"
               alt=""
               width={1170}
-              height={1560}
+              height={1561}
               fetchPriority="high"
-              className="hero-photo w-full h-full object-cover opacity-90"
-              style={{ objectPosition: "50% 20%" }}
+              className="hero-photo w-full h-full object-cover"
+              style={{ objectPosition: "50% 30%" }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/20 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/10 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 md:via-background/10 to-transparent" />
           </div>
-
-          {/* Hype: impact flash when the last title line lands, then a soft flash on the beat */}
-          <div className="fx-impact" aria-hidden="true" />
 
           {/* Mobile scrim: keeps the headline readable over the photo */}
           <div
@@ -912,21 +984,11 @@ function Index() {
             aria-hidden="true"
           />
 
-          {/* Cursor spotlight */}
-          <div
-            className="pointer-events-none absolute inset-0 z-[1] opacity-70 transition-opacity duration-500"
-            style={{
-              background:
-                "radial-gradient(400px circle at var(--mx) var(--my), color-mix(in oklab, var(--accent) 25%, transparent), transparent 70%)",
-            }}
-            aria-hidden="true"
-          />
-
           {/* Scanline accent */}
           <div className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/40 to-transparent" />
 
           {/* Top meta */}
-          <div className="absolute top-24 md:top-32 left-6 md:left-16 z-10 flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/70 animate-fade-up">
+          <div className="absolute top-24 md:top-32 left-6 md:left-16 z-10 flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/70">
             <span className="size-2 rounded-full bg-accent" />
             {t("hero.status")}
           </div>
@@ -953,7 +1015,7 @@ function Index() {
             </div>
           </div>
 
-          <div className="relative z-10 w-full max-w-6xl animate-fade-up">
+          <div className="relative z-10 w-full max-w-6xl">
             <div className="flex items-center gap-4 mb-6">
               <span className="h-px w-10 bg-accent" />
               <h1 className="text-sm md:text-base uppercase tracking-normal text-accent font-bold">
@@ -1056,121 +1118,6 @@ function Index() {
           </div>
         </div>
 
-        {/* ====== Prestations ====== */}
-        <section id="prestations" className="py-24 md:py-40 px-6 md:px-8 relative">
-          <div className="max-w-7xl mx-auto">
-            <Reveal>
-              <div className="flex justify-between items-end mb-16 flex-wrap gap-6">
-                <div>
-                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
-                    {t("prest.eyebrow")}
-                  </span>
-                  <RevealGroup
-                    as="h2"
-                    className="text-balance font-display text-3xl md:text-5xl uppercase"
-                  >
-                    <Words text={t("prest.title")} />
-                  </RevealGroup>
-                </div>
-                <div className="hidden md:block h-px flex-1 bg-white/10 mx-12 mb-4" />
-                <p className="text-white/60 text-sm max-w-xs">{t("prest.intro")}</p>
-              </div>
-            </Reveal>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {PRESTATIONS.map((p, i) => (
-                <Reveal key={p.n} delay={i * 60}>
-                  <Tilt3D max={10} className={p.offset}>
-                    <div className="group relative block overflow-hidden bg-surface">
-                      <div className="relative aspect-[9/16] w-full overflow-hidden">
-                        <img
-                          src={p.img}
-                          srcSet={`${p.imgSmall} 640w, ${p.img} 1080w`}
-                          sizes="(min-width: 768px) 33vw, 100vw"
-                          alt={p.tag}
-                          loading="lazy"
-                          decoding="async"
-                          width={1080}
-                          height={1440}
-                          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-accent/30 via-transparent to-transparent mix-blend-overlay" />
-                        <span className="absolute top-4 left-4 size-3 border-t border-l border-accent" />
-                        <span className="absolute top-4 right-4 size-3 border-t border-r border-accent opacity-60" />
-                        <span className="absolute top-4 right-4 text-xs text-accent font-mono pr-5">
-                          {p.n}
-                        </span>
-                      </div>
-                      <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 depth-layer">
-                        <span className="text-accent text-xs font-bold uppercase tracking-[0.3em] mb-3 block">
-                          {p.tag}
-                        </span>
-                        <h3 className="font-display text-2xl md:text-3xl uppercase leading-[0.95] whitespace-pre-line mb-4">
-                          {p.title}
-                        </h3>
-                        <p className="text-white/55 text-sm leading-relaxed max-w-[28ch]">
-                          {p.desc}
-                        </p>
-                      </div>
-                    </div>
-                  </Tilt3D>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ====== Showreel ====== */}
-        <section id="showreel" className="relative py-24 md:py-32 overflow-hidden">
-          <div className="aurora-bg" aria-hidden="true" style={{ opacity: 0.25 }} />
-          <Hero3D
-            variant="wave"
-            className="hidden md:block pointer-events-none absolute inset-0 z-0 mix-blend-screen opacity-30"
-          />
-          <div className="px-6 md:px-16 max-w-7xl mx-auto relative">
-            <Reveal>
-              <div className="mb-12 flex items-end justify-between flex-wrap gap-6">
-                <div>
-                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
-                    {t("show.eyebrow")}
-                  </span>
-                  <RevealGroup
-                    as="h2"
-                    className="text-balance font-display text-3xl md:text-6xl uppercase"
-                  >
-                    <Words text={t("show.title1")} /> <br />
-                    <span className="shimmer-text italic">
-                      <Words text={t("show.title2")} start={t("show.title1").split(" ").length} />
-                    </span>
-                  </RevealGroup>
-                </div>
-                <div className="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/60">
-                  <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
-                  {t("show.live")}
-                </div>
-              </div>
-            </Reveal>
-
-            <ReelGrid reels={REELS} />
-
-            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 border-y border-white/10 divide-x divide-white/10">
-              {STATS.map((s, i) => (
-                <Reveal key={s.l} delay={i * 40}>
-                  <div className="px-6 py-8 md:py-10 group">
-                    <div className="font-display text-4xl md:text-6xl text-accent glow-text tabular-nums group-hover:animate-glow">
-                      <CountUp value={s.v} />
-                    </div>
-                    <div className="mt-2 text-xs uppercase tracking-[0.3em] text-white/60">
-                      {s.l}
-                    </div>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* ====== About ====== */}
         <section id="about" className="relative py-24 md:py-40 px-6 md:px-12">
           <div className="max-w-7xl mx-auto">
@@ -1203,13 +1150,13 @@ function Index() {
             <div className="mt-16 md:mt-24 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 items-start">
               {/* Portrait — large, sticky on desktop */}
               <div className="md:col-span-5 md:sticky md:top-24">
-                <CurtainReveal className="relative aspect-[4/5] overflow-hidden border border-foreground/10">
+                <CurtainReveal className="relative aspect-[3/4] overflow-hidden border border-foreground/10">
                   <img
                     src={portraitImg}
-                    alt="LE H, micro en main, en coulisses"
+                    alt="LE H allongé dans le sable noir, manteau en fourrure blanche"
                     loading="lazy"
                     width={1100}
-                    height={1364}
+                    height={1467}
                     className="w-full h-full object-cover object-top"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
@@ -1360,6 +1307,124 @@ function Index() {
                 </div>
               </Reveal>
             </div>
+          </div>
+        </section>
+
+        {/* ====== Showreel ====== */}
+        <section id="showreel" className="relative py-24 md:py-32 overflow-hidden">
+          <div className="aurora-bg" aria-hidden="true" style={{ opacity: 0.25 }} />
+          <Hero3D
+            variant="wave"
+            className="hidden md:block pointer-events-none absolute inset-0 z-0 mix-blend-screen opacity-30"
+          />
+          <div className="px-6 md:px-16 max-w-7xl mx-auto relative">
+            <Reveal>
+              <div className="mb-12 flex items-end justify-between flex-wrap gap-6">
+                <div>
+                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+                    {t("show.eyebrow")}
+                  </span>
+                  <RevealGroup
+                    as="h2"
+                    className="text-balance font-display text-3xl md:text-6xl uppercase"
+                  >
+                    <Words text={t("show.title1")} /> <br />
+                    <span className="shimmer-text italic">
+                      <Words text={t("show.title2")} start={t("show.title1").split(" ").length} />
+                    </span>
+                  </RevealGroup>
+                </div>
+                <div className="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/60">
+                  <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
+                  {t("show.live")}
+                </div>
+              </div>
+            </Reveal>
+
+            <ReelGrid reels={REELS} />
+
+            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 border-y border-white/10 divide-x divide-white/10">
+              {STATS.map((s, i) => (
+                <Reveal key={s.l} delay={i * 40}>
+                  <div className="px-6 py-8 md:py-10 group">
+                    <div className="font-display text-4xl md:text-6xl text-accent glow-text tabular-nums group-hover:animate-glow">
+                      <CountUp value={s.v} />
+                    </div>
+                    <div className="mt-2 text-xs uppercase tracking-[0.3em] text-white/60">
+                      {s.l}
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ====== Prestations ====== */}
+        <section id="prestations" className="py-24 md:py-40 px-6 md:px-8 relative">
+          <div className="max-w-7xl mx-auto">
+            <Reveal>
+              <div className="flex justify-between items-end mb-16 flex-wrap gap-6">
+                <div>
+                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+                    {t("prest.eyebrow")}
+                  </span>
+                  <RevealGroup
+                    as="h2"
+                    className="text-balance font-display text-3xl md:text-5xl uppercase"
+                  >
+                    <Words text={t("prest.title")} />
+                  </RevealGroup>
+                </div>
+                <div className="hidden md:block h-px flex-1 bg-white/10 mx-12 mb-4" />
+                <p className="text-white/60 text-sm max-w-xs">{t("prest.intro")}</p>
+              </div>
+            </Reveal>
+
+            <Reveal rise={false}>
+              <div ref={prestRef} className={CAROUSEL_ROW}>
+                {PRESTATIONS.map((p) => (
+                  <div key={p.n} className={CAROUSEL_ITEM}>
+                    <Tilt3D max={10} className={p.offset}>
+                      <div className="group relative block overflow-hidden bg-surface">
+                        <div className="relative aspect-[9/16] w-full overflow-hidden">
+                          <img
+                            src={p.img}
+                            srcSet={`${p.imgSmall} 640w, ${p.img} 1080w`}
+                            sizes="(min-width: 768px) 33vw, 100vw"
+                            alt={p.tag}
+                            loading="lazy"
+                            decoding="async"
+                            width={1080}
+                            height={1440}
+                            className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-110"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-accent/30 via-transparent to-transparent mix-blend-overlay" />
+                          <span className="absolute top-4 left-4 size-3 border-t border-l border-accent" />
+                          <span className="absolute top-4 right-4 size-3 border-t border-r border-accent opacity-60" />
+                          <span className="absolute top-4 right-4 text-xs text-accent font-mono pr-5">
+                            {p.n}
+                          </span>
+                        </div>
+                        <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 depth-layer">
+                          <span className="text-accent text-xs font-bold uppercase tracking-[0.3em] mb-3 block">
+                            {p.tag}
+                          </span>
+                          <h3 className="font-display text-2xl md:text-3xl uppercase leading-[0.95] whitespace-pre-line mb-4">
+                            {p.title}
+                          </h3>
+                          <p className="text-white/55 text-sm leading-relaxed max-w-[28ch]">
+                            {p.desc}
+                          </p>
+                        </div>
+                      </div>
+                    </Tilt3D>
+                  </div>
+                ))}
+              </div>
+              <SnapDots count={PRESTATIONS.length} index={prestIndex} onSelect={prestGoTo} />
+            </Reveal>
           </div>
         </section>
 

@@ -51,9 +51,9 @@ const dictionaries: Record<Lang, Dict> = {
     "about.title": "LE H, L'HOMME QUI DONNE L'ÉNERGIE",
     "about.intro":
       "Deux villes ont fait LE H. Abidjan lui a appris que la fête se vit avec le public, pas face à lui. Paris lui a appris à tenir une scène, à lire une salle en quelques secondes et à ne jamais laisser retomber l'énergie. De ces deux écoles est né un showman qui anime aujourd'hui des scènes partout dans le monde.\n\nPas seulement MC, pas seulement danseur, pas seulement animateur : un showman au sens fort, de ceux dont la seule présence transforme un lieu et dont on parle encore le lendemain matin.",
-    "about.vibe.title": "THE VIBES GIVER",
+    "about.vibe.title": "THE VIBEGIVER",
     "about.vibe.p1":
-      "« The Vibes Giver » : le surnom ne sort pas d'une réunion marketing, il vient du public. Parce que c'est exactement ce que fait LE H : il donne. Il arrive avec une énergie brute, immédiate, et la distribue jusqu'à ce que la salle la lui renvoie. Il sait quand pousser, quand faire monter, quand laisser respirer un drop et quand descendre dans la fosse.\n\nC'est là que le danseur prend le relais du MC. Il ne se contente pas de parler dans un micro : il bouge, il occupe l'espace, il danse avec le public. Il ne remplit pas les silences, il installe une atmosphère. Ceux qui l'ont vu sur scène parlent d'une aura : cette capacité rare à embarquer une salle entière dans son univers et à y garder une bonne énergie toute la nuit.",
+      "« The Vibegiver » : le surnom ne sort pas d'une réunion marketing, il vient du public. Parce que c'est exactement ce que fait LE H : il donne. Il arrive avec une énergie brute, immédiate, et la distribue jusqu'à ce que la salle la lui renvoie. Il sait quand pousser, quand faire monter, quand laisser respirer un drop et quand descendre dans la fosse.\n\nC'est là que le danseur prend le relais du MC. Il ne se contente pas de parler dans un micro : il bouge, il occupe l'espace, il danse avec le public. Il ne remplit pas les silences, il installe une atmosphère. Ceux qui l'ont vu sur scène parlent d'une aura : cette capacité rare à embarquer une salle entière dans son univers et à y garder une bonne énergie toute la nuit.",
     "about.vibe.quote": "Là où beaucoup de hosts commentent la soirée, lui la fabrique.",
     "about.versatility.title": "LA VERSATILITÉ COMME SIGNATURE",
     "about.versatility.p1":
@@ -73,7 +73,7 @@ const dictionaries: Record<Lang, Dict> = {
     "reel.mute": "Couper le son",
     "about.fact.1": "Abidjan × Paris",
     "about.fact.1.l": "Les racines et le terrain de jeu",
-    "about.fact.2": "The Vibes Giver",
+    "about.fact.2": "The Vibegiver",
     "about.fact.2.l": "Le surnom donné par le public",
     "about.fact.3": "FR · EN · ES",
     "about.fact.3.l": "Trois langues au micro",
@@ -105,6 +105,7 @@ const dictionaries: Record<Lang, Dict> = {
     "music.mini": "Il sort aussi ses propres sons.",
     "music.listen": "Écouter sur",
     "music.all": "Toutes les plateformes",
+    "carousel.goto": "Aller à l'élément",
     "cta.eyebrow": "Booking",
     "cta.title": "Prêt à mettre le feu ?",
     "cta.desc": "Disponibilités limitées pour la saison 2026-2027. Parlons de votre événement.",
@@ -156,9 +157,9 @@ const dictionaries: Record<Lang, Dict> = {
     "about.title": "LE H, THE MAN WHO BRINGS THE ENERGY",
     "about.intro":
       "Two cities made LE H. Abidjan taught him that a party is lived with the crowd, not in front of it. Paris taught him how to hold a stage, read a room in seconds and never let the energy drop. Out of these two schools came a showman who now hosts stages all over the world.\n\nNot just an MC, not just a dancer, not just a host: a showman in the truest sense, the kind whose presence alone transforms a room and who people are still talking about the next morning.",
-    "about.vibe.title": "THE VIBES GIVER",
+    "about.vibe.title": "THE VIBEGIVER",
     "about.vibe.p1":
-      "\"The Vibes Giver\": the nickname didn't come out of a marketing meeting, it came from the crowd. Because that's exactly what LE H does: he gives. He arrives with raw, immediate energy and hands it out until the room gives it back. He knows when to push, when to build, when to let a drop breathe and when to get down into the pit.\n\nThat's where the dancer takes over from the MC. He doesn't just talk into a mic: he moves, he owns the space, he dances with the crowd. He doesn't fill silences, he sets a mood. People who've seen him on stage talk about an aura: that rare ability to pull a whole room into his world and keep the energy high all night long.",
+      "\"The Vibegiver\": the nickname didn't come out of a marketing meeting, it came from the crowd. Because that's exactly what LE H does: he gives. He arrives with raw, immediate energy and hands it out until the room gives it back. He knows when to push, when to build, when to let a drop breathe and when to get down into the pit.\n\nThat's where the dancer takes over from the MC. He doesn't just talk into a mic: he moves, he owns the space, he dances with the crowd. He doesn't fill silences, he sets a mood. People who've seen him on stage talk about an aura: that rare ability to pull a whole room into his world and keep the energy high all night long.",
     "about.vibe.quote": "Where many hosts comment on the night, he builds it.",
     "about.versatility.title": "VERSATILITY AS A SIGNATURE",
     "about.versatility.p1":
@@ -178,7 +179,7 @@ const dictionaries: Record<Lang, Dict> = {
     "reel.mute": "Mute",
     "about.fact.1": "Abidjan × Paris",
     "about.fact.1.l": "Roots and playing field",
-    "about.fact.2": "The Vibes Giver",
+    "about.fact.2": "The Vibegiver",
     "about.fact.2.l": "A nickname given by the crowd",
     "about.fact.3": "FR · EN · ES",
     "about.fact.3.l": "Three languages on the mic",
@@ -210,6 +211,7 @@ const dictionaries: Record<Lang, Dict> = {
     "music.mini": "He also releases his own music.",
     "music.listen": "Listen on",
     "music.all": "All platforms",
+    "carousel.goto": "Go to item",
     "cta.eyebrow": "Booking",
     "cta.title": "Ready to set the room on fire?",
     "cta.desc": "Limited availability for the 2026-2027 season. Let's talk about your event.",
@@ -263,9 +265,9 @@ const dictionaries: Record<Lang, Dict> = {
     "about.title": "LE H, EL HOMBRE QUE DA LA ENERGÍA",
     "about.intro":
       "Dos ciudades hicieron a LE H. Abiyán le enseñó que la fiesta se vive con el público, no frente a él. París le enseñó a dominar un escenario, a leer una sala en segundos y a no dejar nunca que la energía decaiga. De esas dos escuelas nació un showman que hoy anima escenarios en todo el mundo.\n\nNo solo MC, no solo bailarín, no solo animador: un showman en el sentido pleno, de esos cuya sola presencia transforma un lugar y de quien se sigue hablando a la mañana siguiente.",
-    "about.vibe.title": "THE VIBES GIVER",
+    "about.vibe.title": "THE VIBEGIVER",
     "about.vibe.p1":
-      "«The Vibes Giver»: el apodo no salió de una reunión de marketing, salió del público. Porque eso es exactamente lo que hace LE H: da. Llega con una energía bruta, inmediata, y la reparte hasta que la sala se la devuelve. Sabe cuándo empujar, cuándo hacer subir, cuándo dejar respirar un drop y cuándo bajar a la pista.\n\nAhí es donde el bailarín toma el relevo del MC. No se limita a hablar al micrófono: se mueve, ocupa el espacio, baila con el público. No llena los silencios, crea una atmósfera. Quienes lo han visto en el escenario hablan de un aura: esa rara capacidad de llevar a toda una sala a su universo y mantener la buena energía toda la noche.",
+      "«The Vibegiver»: el apodo no salió de una reunión de marketing, salió del público. Porque eso es exactamente lo que hace LE H: da. Llega con una energía bruta, inmediata, y la reparte hasta que la sala se la devuelve. Sabe cuándo empujar, cuándo hacer subir, cuándo dejar respirar un drop y cuándo bajar a la pista.\n\nAhí es donde el bailarín toma el relevo del MC. No se limita a hablar al micrófono: se mueve, ocupa el espacio, baila con el público. No llena los silencios, crea una atmósfera. Quienes lo han visto en el escenario hablan de un aura: esa rara capacidad de llevar a toda una sala a su universo y mantener la buena energía toda la noche.",
     "about.vibe.quote": "Donde muchos hosts comentan la noche, él la construye.",
     "about.versatility.title": "LA VERSATILIDAD COMO FIRMA",
     "about.versatility.p1":
@@ -285,7 +287,7 @@ const dictionaries: Record<Lang, Dict> = {
     "reel.mute": "Silenciar",
     "about.fact.1": "Abidjan × París",
     "about.fact.1.l": "Las raíces y el terreno de juego",
-    "about.fact.2": "The Vibes Giver",
+    "about.fact.2": "The Vibegiver",
     "about.fact.2.l": "Un apodo que le dio el público",
     "about.fact.3": "FR · EN · ES",
     "about.fact.3.l": "Tres idiomas al micrófono",
@@ -317,6 +319,7 @@ const dictionaries: Record<Lang, Dict> = {
     "music.mini": "También lanza su propia música.",
     "music.listen": "Escuchar en",
     "music.all": "Todas las plataformas",
+    "carousel.goto": "Ir al elemento",
     "cta.eyebrow": "Reservas",
     "cta.title": "¿Listo para prender fuego?",
     "cta.desc": "Disponibilidad limitada para la temporada 2026-2027. Hablemos de tu evento.",
