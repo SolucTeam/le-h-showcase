@@ -19,6 +19,9 @@ dist-ssr
 # Vercel
 .vercel
 
+# Claude
+Claude outputs/
+
 # Environment variables
 .env
 .env.*
