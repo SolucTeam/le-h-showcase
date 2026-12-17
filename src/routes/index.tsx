@@ -869,9 +869,17 @@ function Index() {
   ];
 
   // Stages, festivals and brands named in the bio.
-  const STAGES = ["Afro Nation", "WECANDANCE", "Accor Arena", "Ziggo Dome", "Fête de la Musique"];
+  // Display order; `k` points to the stages.<k>.type / .detail texts in i18n.
+  const STAGES = [
+    { name: "Afro Nation", k: "v1" },
+    { name: "Yardland", k: "v6" },
+    { name: "WECANDANCE", k: "v2" },
+    { name: "Mother Africa", k: "v7" },
+    { name: "Accor Arena", k: "v3" },
+    { name: "Ziggo Dome", k: "v4" },
+    { name: "Fête de la Musique", k: "v5" },
+  ];
   const BRANDS = ["JD Sports", "Salomon"];
-  const CITIES_COUNT = t("stages.cities.list").split(" · ").length;
   const [storyOpen, setStoryOpen] = useState(false);
   const prestRef = useRef<HTMLDivElement>(null);
   const [prestIndex, prestGoTo] = useSnapIndex(prestRef, 3);
@@ -1025,7 +1033,7 @@ function Index() {
 
             <div
               ref={heroTitleRef}
-              className="font-display uppercase text-[13vw] md:text-[8.5vw] lg:text-[7.5vw] leading-[0.88] tracking-[-0.03em] will-change-transform text-balance"
+              className="font-display uppercase text-[11vw] md:text-[7vw] lg:text-[6.25vw] leading-[0.9] tracking-[-0.03em] will-change-transform text-balance"
             >
               <span className="hero-line block">If you don't</span>
               <span className="hero-line block">know you</span>
@@ -1445,10 +1453,9 @@ function Index() {
                 </RevealGroup>
               </div>
               <Reveal rise={false}>
-                <dl className="grid grid-cols-3 border border-white/10 divide-x divide-white/10">
+                <dl className="grid grid-cols-2 border border-white/10 divide-x divide-white/10">
                   {[
                     { v: String(STAGES.length).padStart(2, "0"), l: t("stages.venues") },
-                    { v: String(CITIES_COUNT).padStart(2, "0"), l: t("stages.cities") },
                     { v: String(BRANDS.length).padStart(2, "0"), l: t("stages.brands") },
                   ].map((c) => (
                     <div key={c.l} className="px-5 md:px-7 py-4 flex flex-col-reverse">
@@ -1467,9 +1474,9 @@ function Index() {
             {/* Line-up: one row per stage, like a tour poster */}
             <RevealGroup as="div" className="lineup">
               <ol className="border-b border-white/10">
-                {STAGES.map((name, i) => (
+                {STAGES.map((stage, i) => (
                   <li
-                    key={name}
+                    key={stage.name}
                     style={{ ["--i" as string]: i } as React.CSSProperties}
                     className="lineup-row group relative"
                   >
@@ -1478,17 +1485,17 @@ function Index() {
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <span className="font-display text-3xl md:text-5xl lg:text-6xl uppercase tracking-tight leading-none transition-[color,transform] duration-300 ease-out group-hover:text-accent md:group-hover:translate-x-3">
-                        {name}
+                        {stage.name}
                       </span>
                       <span className="col-start-2 md:col-start-auto text-xs uppercase tracking-[0.25em] font-bold text-accent">
-                        {t(`stages.v${i + 1}.type`)}
+                        {t(`stages.${stage.k}.type`)}
                         <span className="md:hidden text-white/55 font-normal tracking-normal normal-case">
                           {" "}
-                          · {t(`stages.v${i + 1}.detail`)}
+                          · {t(`stages.${stage.k}.detail`)}
                         </span>
                       </span>
                       <span className="hidden md:block text-sm text-white/60">
-                        {t(`stages.v${i + 1}.detail`)}
+                        {t(`stages.${stage.k}.detail`)}
                       </span>
                       <span
                         className="hidden md:block text-accent text-lg transition-transform duration-500 group-hover:rotate-90"
@@ -1505,11 +1512,12 @@ function Index() {
             {/* Brands + cities, framed like the reel cards */}
             <div className="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-6">
               {[
-                { key: "brands", label: t("stages.brands"), items: BRANDS, big: true },
+                { key: "brands", label: t("stages.brands"), items: BRANDS, more: "", big: true },
                 {
                   key: "cities",
                   label: t("stages.cities"),
                   items: t("stages.cities.list").split(" · "),
+                  more: t("stages.more"),
                   big: false,
                 },
               ].map((card, ci) => (
@@ -1529,6 +1537,7 @@ function Index() {
                       </span>
                       <span className="font-mono text-xs text-white/55">
                         // {String(card.items.length).padStart(2, "0")}
+                        {card.more ? "+" : ""}
                       </span>
                     </div>
                     <ul
@@ -1537,13 +1546,18 @@ function Index() {
                       {card.items.map((it, k) => (
                         <li key={it} className="flex items-baseline gap-x-4 md:gap-x-5">
                           {it}
-                          {k < card.items.length - 1 && (
+                          {(k < card.items.length - 1 || card.more) && (
                             <span className="text-accent/70 font-sans text-base" aria-hidden="true">
                               /
                             </span>
                           )}
                         </li>
                       ))}
+                      {card.more && (
+                        <li className="font-sans normal-case tracking-normal text-base md:text-lg text-white/55">
+                          {card.more}
+                        </li>
+                      )}
                     </ul>
                   </div>
                 </Reveal>
