@@ -1,24 +1,36 @@
-# LE H Showcase
+# LE H — Showcase
 
-Peux-tu me créer un portfolio pour un MC (host) nommé LE H, incluant des animations vidéo pour mettre en valeur son activité et ses prestations ?
+Site vitrine de LE H, MC, host et showman basé à Paris (FR / EN / ES).
 
-This project was built with [Lovable](https://lovable.dev).
+Stack : React 19, TanStack Start (SSR), Tailwind CSS 4, Three.js, déployé sur Vercel via Nitro.
 
-## Build with Lovable
+## Développement
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3f48f528-8d94-431f-bcbc-3fc5e5570643).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Node.js 22 ou plus.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm install
+npm run dev        # http://localhost:8080
 ```
+
+## Production
+
+```sh
+npm run build      # génère .output/
+npm start          # sert le build en local (Node)
+```
+
+### Déployer sur Vercel
+
+1. Importer le dépôt GitHub dans Vercel (framework détecté automatiquement : aucun réglage à faire).
+2. Une fois le nom de domaine branché, ajouter la variable d'environnement `SITE_URL`
+   (ex. `https://www.leh-mc.com`) puis redéployer.
+   Sans elle, le site utilise automatiquement l'URL de production Vercel pour le SEO
+   (liens canoniques, sitemap, robots.txt, aperçus de partage).
+
+## Contenu
+
+- Textes et traductions : `src/lib/i18n.tsx`
+- Titres / descriptions SEO : `src/lib/seo.ts`
+- Photos et vidéos : `src/assets/`
+- Dossier presse téléchargeable : `public/documents/`

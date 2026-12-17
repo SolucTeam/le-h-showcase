@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /mcp
-
-Sitemap: https://le-h-showcase.lovable.app/sitemap.xml

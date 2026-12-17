@@ -1,6 +1,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Self-hosted fonts (no request to Google: faster first paint, GDPR-friendly) */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -26,8 +29,8 @@
   --color-destructive-foreground: oklch(0.98 0 0);
   --color-input: var(--border);
   --color-ring: var(--accent);
-  --font-display: "Space Grotesk", "Inter", sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", sans-serif;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-lg: 6px;
@@ -337,6 +340,206 @@
   }
 }
 
+/* ===== Word-by-word title reveal ===== */
+.split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.split-word > span {
+  display: inline-block;
+  transform: translateY(110%) rotate(4deg);
+  transform-origin: left bottom;
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+.is-visible .split-word > span {
+  transform: none;
+}
+
+/* ===== Section edge: light sweep on enter ===== */
+.section-wipe {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  overflow: hidden;
+  background: color-mix(in oklab, white 8%, transparent);
+  pointer-events: none;
+  z-index: 5;
+}
+.section-wipe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 18px var(--accent);
+  transform: translateX(-110%);
+}
+.section-wipe.is-visible::after {
+  animation: section-sweep 1.6s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes section-sweep {
+  to { transform: translateX(260%); }
+}
+
+/* ===== Portrait curtain reveal ===== */
+.curtain {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.curtain.is-visible {
+  clip-path: inset(0 0 0 0);
+}
+
+/* ===== Line-up rows: rule draws in, text slides in, hover fills with light ===== */
+.lineup-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: color-mix(in oklab, white 12%, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.lineup-row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%);
+  border-left: 2px solid var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.lineup-row:hover::after {
+  transform: scaleX(1);
+}
+.lineup-content {
+  opacity: 0;
+  transform: translateX(-16px);
+  transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+.lineup.is-visible .lineup-row::before {
+  transform: scaleX(1);
+}
+.lineup.is-visible .lineup-content {
+  opacity: 1;
+  transform: none;
+}
+
+/* ===== Press kit: arrow drops through its box on hover ===== */
+.group:hover .download-icon {
+  animation: download-drop 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes download-drop {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(140%); }
+  46% { transform: translateY(-140%); }
+  100% { transform: translateY(0); }
+}
+
+/* Static gradient text (no shimmer loop) */
+.shimmer-static {
+  animation: none;
+  background-position: 0% 0;
+}
+
+/* ===== Hero "Hype" ===== */
+/* 3. Hype: title shouted line by line, impact flash, then the photo pulses on the beat */
+section[data-fx="hype"] .hero-line {
+  opacity: 0;
+  transform-origin: left bottom;
+  animation: hype-slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards;
+}
+section[data-fx="hype"] .hero-line:nth-child(1) { animation-delay: 0.25s; }
+section[data-fx="hype"] .hero-line:nth-child(2) { animation-delay: 0.6s; }
+section[data-fx="hype"] .hero-line:nth-child(3) { animation-delay: 0.95s; }
+@keyframes hype-slam {
+  0% { opacity: 0; transform: scale(1.9) translateY(-0.1em); filter: blur(10px); }
+  55% { opacity: 1; transform: scale(0.96); filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+.fx-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 30% 70%, color-mix(in oklab, var(--accent) 55%, transparent), transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: hype-impact 0.7s ease-out 1.15s forwards, hype-beat-flash 1.875s ease-out 1.85s infinite;
+}
+@keyframes hype-impact {
+  0% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes hype-beat-flash {
+  0% { opacity: 0.22; }
+  30%, 100% { opacity: 0; }
+}
+section[data-fx="hype"] .hero-photo {
+  animation: hype-beat 0.9375s cubic-bezier(0.2, 0.8, 0.3, 1) 1.15s infinite;
+}
+@keyframes hype-beat {
+  0% { transform: scale(1.035); }
+  35%, 100% { transform: scale(1); }
+}
+
+/* ===== Release card: a small vinyl slides out of the sleeve and spins on hover ===== */
+.mini-vinyl {
+  position: absolute;
+  top: 6%;
+  left: 6%;
+  width: 88%;
+  height: 88%;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle, transparent 0 30%, #0d0d0d 31% 33%, transparent 34%),
+    repeating-radial-gradient(circle, #121212 0 1.5px, #1c1c1c 1.5px 2.5px),
+    #111;
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.8);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mini-vinyl img {
+  position: absolute;
+  inset: 34%;
+  width: 32%;
+  height: 32%;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+.release-mini:hover .mini-vinyl,
+.release-mini:focus-within .mini-vinyl {
+  transform: translateX(38%);
+  animation: mini-spin 1.6s linear 0.3s infinite;
+}
+@keyframes mini-spin {
+  from { transform: translateX(38%) rotate(0deg); }
+  to { transform: translateX(38%) rotate(360deg); }
+}
+
+/* ===== Outlined display text ===== */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, white 45%, transparent);
+}
+.text-outline:hover {
+  -webkit-text-stroke-color: var(--accent);
+}
+
+/* ===== Moving content can be paused (hover or keyboard focus) ===== */
+.marquee-mask:hover > *,
+.marquee-mask:focus-within > * {
+  animation-play-state: paused;
+}
+
 /* ===== Motion accessibility ===== */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -361,6 +564,35 @@
   }
   .tilt3d {
     transform: none !important;
+  }
+  .split-word > span {
+    transform: none !important;
+  }
+  .curtain {
+    clip-path: none !important;
+  }
+  .lineup-row::before {
+    transform: none !important;
+  }
+  .mini-vinyl {
+    transition: none !important;
+    animation: none !important;
+  }
+  .fx-impact,
+  section[data-fx="hype"] .hero-photo {
+    animation: none !important;
+    opacity: 0;
+  }
+  section[data-fx="hype"] .hero-line {
+    animation: none !important;
+    opacity: 1;
+  }
+  .lineup-content {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .section-wipe::after {
+    display: none;
   }
   .glitch::before,
   .glitch::after {

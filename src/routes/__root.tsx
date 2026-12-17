@@ -8,15 +8,13 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { lazy, useEffect, type ReactNode } from "react";
+import { lazy, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import heroImg from "@/assets/hero.webp";
 import { LangProvider } from "@/lib/i18n";
 import { resolveLanguage } from "@/lib/seo";
 import { Hero3D } from "@/components/Hero3D";
-
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 // Rotating "LE H" badge reused on the status pages.
 function SpinBadge() {
@@ -30,7 +28,9 @@ function SpinBadge() {
           <textPath href="#badgecirc">LE H • LE H • LE H • LE H • </textPath>
         </text>
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-accent text-xl">✦</span>
+      <span className="absolute inset-0 flex items-center justify-center text-accent text-xl">
+        ✦
+      </span>
     </div>
   );
 }
@@ -44,7 +44,10 @@ function StatusShell({ children }: { children: ReactNode }) {
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background/85 to-background" />
       </div>
       {/* Real 3D WebGL layer behind the status content */}
-      <Hero3D variant="knot" className="pointer-events-none absolute inset-0 z-[1] mix-blend-screen opacity-80" />
+      <Hero3D
+        variant="knot"
+        className="pointer-events-none absolute inset-0 z-[1] mix-blend-screen opacity-80"
+      />
       <div className="absolute top-8 left-6 md:left-12 z-10 font-display text-xl tracking-tighter text-white">
         LE H<span className="text-accent animate-flicker">.</span>
       </div>
@@ -60,20 +63,25 @@ function NotFoundComponent() {
         <SpinBadge />
       </div>
       <p className="text-[11px] uppercase tracking-[0.35em] text-accent font-bold mb-6">
-        Erreur — Page introuvable
+        Erreur · Page introuvable
       </p>
       <h1 className="font-display text-[32vw] md:text-[18rem] leading-[0.8] tracking-tighter uppercase glow-text">
-        <span className="glitch" data-text="404">404</span>
+        <span className="glitch" data-text="404">
+          404
+        </span>
       </h1>
       <p className="mt-6 text-white/60 max-w-md mx-auto leading-relaxed">
-        Cette scène n'existe pas — ou elle a quitté le plateau. Revenons là où le show commence.
+        Cette scène n'existe pas, ou elle a quitté le plateau. Revenons là où le show commence.
       </p>
       <div className="mt-10 flex flex-wrap justify-center gap-4">
         <Link
           to="/"
           className="group relative px-9 py-4 bg-accent text-accent-foreground font-display text-sm uppercase tracking-tighter hover:bg-white transition-colors"
         >
-          <span className="absolute -inset-1 bg-accent opacity-40 blur-lg group-hover:opacity-80 transition-opacity" aria-hidden="true" />
+          <span
+            className="absolute -inset-1 bg-accent opacity-40 blur-lg group-hover:opacity-80 transition-opacity"
+            aria-hidden="true"
+          />
           <span className="relative">Retour à l'accueil</span>
         </Link>
       </div>
@@ -84,9 +92,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <StatusShell>
@@ -97,7 +102,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         Coupure de courant
       </p>
       <h1 className="font-display text-6xl md:text-[9rem] leading-[0.85] tracking-tighter uppercase">
-        <span className="glitch" data-text="OOPS">OOPS</span>
+        <span className="glitch" data-text="OOPS">
+          OOPS
+        </span>
         <br />
         <span className="shimmer-text italic animate-glow">quelque chose a lâché.</span>
       </h1>
@@ -112,7 +119,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           }}
           className="group relative px-9 py-4 bg-accent text-accent-foreground font-display text-sm uppercase tracking-tighter hover:bg-white transition-colors"
         >
-          <span className="absolute -inset-1 bg-accent opacity-40 blur-lg group-hover:opacity-80 transition-opacity" aria-hidden="true" />
+          <span
+            className="absolute -inset-1 bg-accent opacity-40 blur-lg group-hover:opacity-80 transition-opacity"
+            aria-hidden="true"
+          />
           <span className="relative">Réessayer</span>
         </button>
         <a
@@ -145,10 +155,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" },
-      { rel: "preload", as: "image", href: heroImg, fetchPriority: "high" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
   shellComponent: RootShell,

@@ -19,7 +19,10 @@ type Props = {
 };
 
 /** Resolve a CSS color (incl. oklch(...) theme tokens) to an [r,g,b] 0..1 triple. */
-function resolveColor(cssValue: string, fallback: [number, number, number]): [number, number, number] {
+function resolveColor(
+  cssValue: string,
+  fallback: [number, number, number],
+): [number, number, number] {
   try {
     const c = document.createElement("canvas");
     c.width = c.height = 1;
@@ -42,6 +45,10 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
     const mount = mountRef.current;
     if (!mount) return;
     if (typeof window === "undefined" || !window.WebGLRenderingContext) return;
+    // Phones and reduced-motion users get the static background: no 660 KB of three.js,
+    // no GPU loop draining the battery.
+    if (window.matchMedia("(max-width: 768px)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let teardown: (() => void) | null = null;
     let buildId = 0;
@@ -65,8 +72,14 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
       const height = mount.clientHeight || window.innerHeight;
 
       const styles = getComputedStyle(document.documentElement);
-      const accent = resolveColor(styles.getPropertyValue("--accent").trim() || "#f5a04a", [0.96, 0.63, 0.29]);
-      const accent2 = resolveColor(styles.getPropertyValue("--accent-2").trim() || "#e2571e", [0.88, 0.34, 0.12]);
+      const accent = resolveColor(
+        styles.getPropertyValue("--accent").trim() || "#f5a04a",
+        [0.96, 0.63, 0.29],
+      );
+      const accent2 = resolveColor(
+        styles.getPropertyValue("--accent-2").trim() || "#e2571e",
+        [0.88, 0.34, 0.12],
+      );
       const cA = new THREE.Color(accent[0], accent[1], accent[2]);
       const cB = new THREE.Color(accent2[0], accent2[1], accent2[2]);
 
@@ -87,7 +100,11 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
 
       let renderer: import("three").WebGLRenderer;
       try {
-        renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !isMobile, powerPreference: "high-performance" });
+        renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: !isMobile,
+          powerPreference: "high-performance",
+        });
       } catch {
         return; // WebGL unavailable
       }
@@ -105,6 +122,24 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
       const updaters: ((elapsed: number, dt: number) => void)[] = [];
       let galaxy: import("three").Points | null = null;
       let core: import("three").Object3D | null = null;
+
+      // Soft round sprite so particles render as glowing dots instead of squares.
+      const dotTexture = (() => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const ctx = c.getContext("2d");
+        if (ctx) {
+          const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+          g.addColorStop(0, "rgba(255,255,255,1)");
+          g.addColorStop(0.35, "rgba(255,255,255,0.8)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 64, 64);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        disposables.push(tex);
+        return tex;
+      })();
 
       const makePoints = (
         count: number,
@@ -128,7 +163,10 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
         const mat = new THREE.PointsMaterial({
-          size,
+          map: dotTexture,
+          alphaTest: 0.01,
+          // The round sprite fades at its edge, so draw it a bit larger than a square point.
+          size: size * 1.6,
           sizeAttenuation: true,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
@@ -177,7 +215,12 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         scene.add(nebula);
         spinners.push({ obj: nebula, sx: 0.01, sy: 0.03, sz: 0 });
 
-        const knotGeo = new THREE.TorusKnotGeometry(1.25, 0.4, isMobile ? 70 : 110, isMobile ? 8 : 14);
+        const knotGeo = new THREE.TorusKnotGeometry(
+          1.25,
+          0.4,
+          isMobile ? 70 : 110,
+          isMobile ? 8 : 14,
+        );
         const knot = makeWire(knotGeo, cA, 0.5);
         scene.add(knot);
         spinners.push({ obj: knot, sx: 0.1, sy: 0.16, sz: 0.05 });
@@ -210,7 +253,9 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
         const mat = new THREE.PointsMaterial({
-          size: isMobile ? 0.06 : 0.038,
+          map: dotTexture,
+          alphaTest: 0.01,
+          size: isMobile ? 0.08 : 0.06,
           sizeAttenuation: true,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
@@ -228,7 +273,10 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
             const i3 = i * 3;
             const x = positions[i3];
             const z = positions[i3 + 2];
-            posAttr.setY(i, Math.sin(x * 0.6 + t * 1.2) * 0.42 + Math.cos(z * 0.5 + t * 0.9) * 0.32);
+            posAttr.setY(
+              i,
+              Math.sin(x * 0.6 + t * 1.2) * 0.42 + Math.cos(z * 0.5 + t * 0.9) * 0.32,
+            );
           }
           posAttr.needsUpdate = true;
           wave.rotation.z = Math.sin(t * 0.1) * 0.15;
@@ -272,8 +320,12 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         const g2d = cnv.getContext("2d");
         if (g2d) {
           const grd = g2d.createRadialGradient(128, 128, 6, 128, 128, 128);
-          const r1 = (accent[0] * 255) | 0, g1 = (accent[1] * 255) | 0, b1 = (accent[2] * 255) | 0;
-          const r2 = (accent2[0] * 255) | 0, g2 = (accent2[1] * 255) | 0, b2 = (accent2[2] * 255) | 0;
+          const r1 = (accent[0] * 255) | 0,
+            g1 = (accent[1] * 255) | 0,
+            b1 = (accent[2] * 255) | 0;
+          const r2 = (accent2[0] * 255) | 0,
+            g2 = (accent2[1] * 255) | 0,
+            b2 = (accent2[2] * 255) | 0;
           grd.addColorStop(0, `rgba(${r1},${g1},${b1},0.9)`);
           grd.addColorStop(0.5, `rgba(${r2},${g2},${b2},0.4)`);
           grd.addColorStop(1, "rgba(0,0,0,0)");
@@ -360,7 +412,8 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         const REST = 0.95;
         const END = -1.25;
         const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
-        const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+        const easeInOut = (x: number) =>
+          x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
         updaters.push((t) => {
           const P = 4.2;
           const l = t % P;
@@ -435,8 +488,12 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         const g2d = cnv.getContext("2d");
         if (g2d) {
           const grd = g2d.createRadialGradient(128, 128, 6, 128, 128, 128);
-          const r1 = (accent[0] * 255) | 0, g1 = (accent[1] * 255) | 0, b1 = (accent[2] * 255) | 0;
-          const r2 = (accent2[0] * 255) | 0, g2 = (accent2[1] * 255) | 0, b2 = (accent2[2] * 255) | 0;
+          const r1 = (accent[0] * 255) | 0,
+            g1 = (accent[1] * 255) | 0,
+            b1 = (accent[2] * 255) | 0;
+          const r2 = (accent2[0] * 255) | 0,
+            g2 = (accent2[1] * 255) | 0,
+            b2 = (accent2[2] * 255) | 0;
           grd.addColorStop(0, `rgba(${r1},${g1},${b1},0.9)`);
           grd.addColorStop(0.5, `rgba(${r2},${g2},${b2},0.45)`);
           grd.addColorStop(1, "rgba(0,0,0,0)");
@@ -469,6 +526,8 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
           depthWrite: false,
         });
         const ptsMat = new THREE.PointsMaterial({
+          map: dotTexture,
+          alphaTest: 0.01,
           color: cB,
           size: isMobile ? 0.05 : 0.035,
           sizeAttenuation: true,
@@ -491,11 +550,16 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
           const amp = 0.12 + Math.min(Math.abs(pointer.x) + Math.abs(pointer.y), 1) * 0.12;
           for (let i = 0; i < posAttr.count; i++) {
             const ix = i * 3;
-            const ox = orig[ix], oy = orig[ix + 1], oz = orig[ix + 2];
+            const ox = orig[ix],
+              oy = orig[ix + 1],
+              oz = orig[ix + 2];
             const f =
               1 +
               amp *
-                ((Math.sin(ox * 2 + t * 1.2) + Math.sin(oy * 2 + t * 1.5) + Math.sin(oz * 2 + t * 0.9)) / 3);
+                ((Math.sin(ox * 2 + t * 1.2) +
+                  Math.sin(oy * 2 + t * 1.5) +
+                  Math.sin(oz * 2 + t * 0.9)) /
+                  3);
             posAttr.setXYZ(i, ox * f, oy * f, oz * f);
           }
           posAttr.needsUpdate = true;
@@ -513,8 +577,12 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         const g2d = cnv.getContext("2d");
         if (g2d) {
           const grd = g2d.createRadialGradient(128, 128, 8, 128, 128, 128);
-          const r1 = (accent[0] * 255) | 0, g1 = (accent[1] * 255) | 0, b1 = (accent[2] * 255) | 0;
-          const r2 = (accent2[0] * 255) | 0, g2 = (accent2[1] * 255) | 0, b2 = (accent2[2] * 255) | 0;
+          const r1 = (accent[0] * 255) | 0,
+            g1 = (accent[1] * 255) | 0,
+            b1 = (accent[2] * 255) | 0;
+          const r2 = (accent2[0] * 255) | 0,
+            g2 = (accent2[1] * 255) | 0,
+            b2 = (accent2[2] * 255) | 0;
           grd.addColorStop(0, `rgba(${r1},${g1},${b1},0.95)`);
           grd.addColorStop(0.45, `rgba(${r2},${g2},${b2},0.55)`);
           grd.addColorStop(1, "rgba(0,0,0,0)");
@@ -640,7 +708,8 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
             const r = Math.pow(Math.random(), 1.6) * RADIUS;
             const branch = ((i % BRANCHES) / BRANCHES) * Math.PI * 2;
             const spin = r * SPIN;
-            const spread = (Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 0.6 * r) / RADIUS;
+            const spread =
+              (Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1) * 0.6 * r) / RADIUS;
             return [
               Math.cos(branch + spin) * r + (Math.random() - 0.5) * spread,
               (Math.random() - 0.5) * 0.5 * (1 - r / RADIUS) + (Math.random() - 0.5) * spread * 0.4,
@@ -654,7 +723,7 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
         scene.add(galaxy);
 
         const coreGeo = new THREE.IcosahedronGeometry(1.25, 1);
-        core = makeWire(coreGeo, cA, 0.55, true);
+        core = makeWire(coreGeo, cA, isMobile ? 0.25 : 0.4, true);
         scene.add(core);
         spinners.push({ obj: core, sx: 0.1, sy: -0.18, sz: 0 });
 
@@ -764,8 +833,14 @@ export function Hero3D({ className = "", variant = "galaxy" }: Props) {
     // Build when near the viewport, tear down (free the GPU context) when away.
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) build();
-        else destroy();
+        if (entry.isIntersecting) {
+          // Let the page paint and become interactive before loading three.js.
+          if (typeof window.requestIdleCallback === "function") {
+            window.requestIdleCallback(() => build(), { timeout: 1500 });
+          } else {
+            setTimeout(build, 600);
+          }
+        } else destroy();
       },
       { rootMargin: "300px 0px" },
     );

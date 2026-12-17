@@ -1,12 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-// Local bundled assets — no dependency on Lovable's remote asset proxy, so
-// images and video load identically in local dev and in any deployment.
 import heroImg from "@/assets/hero.webp";
+import heroSmall from "@/assets/hero-828.webp";
 import heroOgImg from "@/assets/hero.jpg"; // JPEG kept for social/OG previews
 import festivalImg from "@/assets/perf-festival.webp";
+import festivalSmall from "@/assets/perf-festival-640.webp";
 import galaImg from "@/assets/perf-gala.webp";
+import galaSmall from "@/assets/perf-gala-640.webp";
 import clubImg from "@/assets/perf-club.webp";
+import clubSmall from "@/assets/perf-club-640.webp";
 import portraitImg from "@/assets/portrait.webp";
 import reelFestivalUrl from "@/assets/reel-festival.mp4";
 import reelGalaUrl from "@/assets/reel-gala.mp4";
@@ -14,16 +16,75 @@ import reelClubUrl from "@/assets/reel-club.mp4";
 import reelFestivalMobileUrl from "@/assets/reel-festival-m.mp4";
 import reelGalaMobileUrl from "@/assets/reel-gala-m.mp4";
 import reelClubMobileUrl from "@/assets/reel-club-m.mp4";
+import reelFestivalPoster from "@/assets/reel-festival-poster.webp";
+import reelGalaPoster from "@/assets/reel-gala-poster.webp";
+import reelClubPoster from "@/assets/reel-club-poster.webp";
 import { Hero3D } from "@/components/Hero3D";
+
 import { LangSwitcher, useI18n } from "@/lib/i18n";
 import { getPageCopy, localizedHead, resolveLanguage } from "@/lib/seo";
-import { Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import pressKitAsset from "@/assets/press-kit.pdf.asset.json";
-import contractAsset from "@/assets/booking-contract.pdf.asset.json";
-import contractIdfAsset from "@/assets/booking-contract-idf.pdf.asset.json";
+import { Check, Copy, Download } from "lucide-react";
+import {
+  siApplemusic,
+  siDeezer,
+  siFacebook,
+  siInstagram,
+  siSoundcloud,
+  siSpotify,
+  siTiktok,
+  siYoutube,
+  type SimpleIcon,
+} from "simple-icons";
+import kpataCover from "@/assets/kpata-cover.webp";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
+
+// Press kit, served as a static file from /public/documents.
+const PRESS_KIT_URL = "/documents/LE-H-Press-Kit-FR.pdf";
 
 const BOOKING_EMAIL = "lehbookingpro@gmail.com";
+
+// Latest release (smart link: ditto.fm/kpata)
+const RELEASE = {
+  title: "Kpata",
+  artist: "LE H",
+  allPlatforms: "https://ditto.fm/kpata",
+  platforms: [
+    {
+      label: "Spotify",
+      url: "https://open.spotify.com/track/4arK3uijL5ZxG7h7G2XOtD",
+      icon: siSpotify,
+    },
+    {
+      label: "Apple Music",
+      url: "https://geo.music.apple.com/album/kpata/6816675038",
+      icon: siApplemusic,
+    },
+    { label: "YouTube", url: "https://www.youtube.com/watch?v=SwnkYwEBPmk", icon: siYoutube },
+    { label: "Deezer", url: "https://www.deezer.com/track/431315856", icon: siDeezer },
+    { label: "SoundCloud", url: "https://soundcloud.com/leh45/kpata", icon: siSoundcloud },
+  ],
+};
+
+// Social profiles shown in the footer (from linktr.ee/lehvibesgiver).
+const SOCIAL_LINKS = [
+  { label: "Instagram", url: "https://www.instagram.com/leh45_/", icon: siInstagram },
+  { label: "TikTok", url: "https://www.tiktok.com/@lehofficiall", icon: siTiktok },
+  { label: "YouTube", url: "https://www.youtube.com/@leh4.5", icon: siYoutube },
+  {
+    label: "Spotify",
+    url: "https://open.spotify.com/artist/4tiEE6SwLsiJUmKU2wT5NQ",
+    icon: siSpotify,
+  },
+  { label: "Facebook", url: "https://www.facebook.com/share/1Fqcm7mnyt/", icon: siFacebook },
+];
+
+function SocialIcon({ icon }: { icon: SimpleIcon }) {
+  return (
+    <svg viewBox="0 0 24 24" className="relative size-5" fill="currentColor" aria-hidden="true">
+      <path d={icon.path} />
+    </svg>
+  );
+}
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -38,13 +99,19 @@ export const Route = createFileRoute("/")({
           "@context": "https://schema.org",
           "@type": "Person",
           name: "LE H",
-          jobTitle: getPageCopy("home", loaderData?.lang ?? "fr").h1.replace("LE H — ", ""),
+          jobTitle: getPageCopy("home", loaderData?.lang ?? "fr").h1.replace("LE H · ", ""),
           description: getPageCopy("home", loaderData?.lang ?? "fr").description,
-          url: `https://le-h-showcase.lovable.app/?lang=${loaderData?.lang ?? "fr"}`,
-          email: `mailto:${BOOKING_EMAIL}`,
-          image: heroOgImg,
+          url: `${SITE_URL}/?lang=${loaderData?.lang ?? "fr"}`,
+          email: BOOKING_EMAIL,
+          sameAs: SOCIAL_LINKS.map((l) => l.url),
+          image: absoluteUrl(heroOgImg),
           knowsLanguage: ["fr", "en", "es"],
-          address: { "@type": "PostalAddress", addressLocality: "Paris", addressRegion: "Île-de-France", addressCountry: "FR" },
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Paris",
+            addressRegion: "Île-de-France",
+            addressCountry: "FR",
+          },
           areaServed: [
             { "@type": "City", name: "Paris" },
             { "@type": "AdministrativeArea", name: "Île-de-France" },
@@ -64,10 +131,9 @@ function useReveal<T extends HTMLElement>(threshold = 0.15) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => entry.isIntersecting && setVisible(true),
-      { threshold },
-    );
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), {
+      threshold,
+    });
     io.observe(el);
     return () => io.disconnect();
   }, [threshold]);
@@ -79,11 +145,13 @@ function Reveal({
   delay = 0,
   className = "",
   threshold = 0.15,
+  rise = true,
 }: {
   children: React.ReactNode;
   delay?: number;
   className?: string;
   threshold?: number;
+  rise?: boolean;
 }) {
   const { ref, visible } = useReveal<HTMLDivElement>(threshold);
   return (
@@ -92,12 +160,73 @@ function Reveal({
       className={className}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(28px)",
+        transform: visible || !rise ? "translateY(0)" : "translateY(28px)",
         transition: `opacity 0.9s cubic-bezier(0.16,1,0.3,1) ${delay}ms, transform 0.9s cubic-bezier(0.16,1,0.3,1) ${delay}ms`,
       }}
     >
       {children}
     </div>
+  );
+}
+
+// Adds `is-visible` to its element the first time it scrolls into view.
+// Children using <Words> animate word by word from that class.
+function RevealGroup({
+  as: Tag = "div",
+  className = "",
+  children,
+}: {
+  as?: "div" | "h2" | "p";
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const { ref, visible } = useReveal<HTMLElement>(0.2);
+  return (
+    <Tag ref={ref as React.Ref<never>} className={`${className} ${visible ? "is-visible" : ""}`}>
+      {children}
+    </Tag>
+  );
+}
+
+// Splits text into words that slide up one after another (see .split-word in styles.css).
+function Words({ text, start = 0 }: { text: string; start?: number }) {
+  const words = text.split(" ").filter(Boolean);
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={`${w}-${i}`}>
+          <span className="split-word">
+            <span style={{ ["--i" as string]: start + i } as React.CSSProperties}>{w}</span>
+          </span>
+          {i < words.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </>
+  );
+}
+
+// Image uncovered from bottom to top, once, when it scrolls into view.
+function CurtainReveal({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  // Observe an unclipped wrapper: a fully clipped element never reports as intersecting.
+  const { ref, visible } = useReveal<HTMLDivElement>(0.2);
+  return (
+    <div ref={ref}>
+      <div className={`curtain ${visible ? "is-visible" : ""} ${className}`}>{children}</div>
+    </div>
+  );
+}
+
+// Orange light sweeping along a section's top edge when it enters the screen.
+function SectionWipe() {
+  const { ref, visible } = useReveal<HTMLDivElement>(0.05);
+  return (
+    <div ref={ref} aria-hidden="true" className={`section-wipe ${visible ? "is-visible" : ""}`} />
   );
 }
 
@@ -360,7 +489,10 @@ function Magnetic({
     };
   }, [reduced, strength]);
   return (
-    <span ref={ref} className={`inline-block will-change-transform transition-transform duration-300 ${className}`}>
+    <span
+      ref={ref}
+      className={`inline-block will-change-transform transition-transform duration-300 ${className}`}
+    >
       {children}
     </span>
   );
@@ -371,6 +503,7 @@ function Magnetic({
 // Tap the video (or the speaker) to toggle sound for the whole relay.
 function ReelCard({
   src,
+  poster,
   tag,
   n,
   active,
@@ -379,7 +512,8 @@ function ReelCard({
   onEnded,
   onToggleMute,
 }: {
-  src: string;
+  src: string | undefined;
+  poster: string;
   tag: string;
   n: string;
   active: boolean;
@@ -388,6 +522,7 @@ function ReelCard({
   onEnded: () => void;
   onToggleMute: () => void;
 }) {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [progress, setProgress] = useState(0);
 
@@ -411,7 +546,7 @@ function ReelCard({
       }
       setProgress(0);
     }
-  }, [active]);
+  }, [active, src]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -442,6 +577,8 @@ function ReelCard({
           <video
             ref={videoRef}
             src={src}
+            poster={poster}
+            muted={muted}
             playsInline
             preload={preload}
             onClick={onToggleMute}
@@ -453,11 +590,15 @@ function ReelCard({
           <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-accent/25 via-transparent to-transparent mix-blend-overlay" />
           <span className="pointer-events-none absolute top-4 left-4 size-3 border-t border-l border-accent" />
           <span className="pointer-events-none absolute top-4 right-4 size-3 border-t border-r border-accent opacity-60" />
-          <span className="pointer-events-none absolute top-4 right-4 text-[10px] text-accent font-mono pr-5">{n}</span>
+          <span className="pointer-events-none absolute top-4 right-4 text-xs text-accent font-mono pr-5">
+            {n}
+          </span>
 
           {/* Now-playing / paused pill */}
-          <span className="pointer-events-none absolute top-4 left-9 flex items-center gap-1.5 text-[9px] uppercase tracking-[0.25em] text-white/70">
-            <span className={`size-1.5 rounded-full bg-accent ${active ? "animate-pulse-dot" : "opacity-40"}`} />
+          <span className="pointer-events-none absolute top-4 left-9 flex items-center gap-1.5 text-xs uppercase tracking-[0.25em] text-white/70">
+            <span
+              className={`size-1.5 rounded-full bg-accent ${active ? "animate-pulse-dot" : "opacity-40"}`}
+            />
             {active ? "On Air" : "Reel"}
           </span>
 
@@ -468,24 +609,45 @@ function ReelCard({
               e.stopPropagation();
               onToggleMute();
             }}
-            aria-label={muted ? "Activer le son" : "Couper le son"}
-            className="absolute bottom-5 right-4 z-10 size-10 rounded-full bg-black/50 backdrop-blur border border-white/20 text-white flex items-center justify-center hover:bg-accent hover:text-accent-foreground hover:border-accent transition-colors"
+            aria-label={muted ? t("reel.unmute") : t("reel.mute")}
+            className="absolute bottom-5 right-4 z-10 size-11 rounded-full cursor-pointer active:scale-95 bg-black/50 backdrop-blur border border-white/20 text-white flex items-center justify-center hover:bg-accent hover:text-accent-foreground hover:border-accent transition-colors"
           >
             {muted ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5 12A4.5 4.5 0 0014 8.05v2.13l2.45 2.45c.03-.21.05-.42.05-.63zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M16.5 12A4.5 4.5 0 0014 8.05v2.13l2.45 2.45c.03-.21.05-.42.05-.63zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.17v2.06a8.99 8.99 0 003.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+              </svg>
             ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8.05v7.9A4.5 4.5 0 0016.5 12zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8.05v7.9A4.5 4.5 0 0016.5 12zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+              </svg>
             )}
           </button>
 
           {/* Playback progress (active tile only) */}
           <div className="pointer-events-none absolute bottom-0 inset-x-0 h-1 bg-white/10">
-            <div className="h-full bg-accent transition-[width] duration-150" style={{ width: `${(active ? progress : 0) * 100}%` }} />
+            <div
+              className="h-full bg-accent transition-[width] duration-150"
+              style={{ width: `${(active ? progress : 0) * 100}%` }}
+            />
           </div>
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-6 pb-4 depth-layer">
-          <span className="text-accent text-[10px] font-bold uppercase tracking-[0.3em] mb-2 block">{tag}</span>
+          <span className="text-accent text-xs font-bold uppercase tracking-[0.3em] mb-2 block">
+            {tag}
+          </span>
           <h3 className="font-display text-xl md:text-2xl uppercase leading-none">Live Cut</h3>
         </div>
       </div>
@@ -495,22 +657,40 @@ function ReelCard({
 
 // Coordinates the reel relay: one tile plays at a time, and each `ended` event
 // advances to the next tile, looping. Only runs while the grid is on-screen.
-function ReelGrid({ reels }: { reels: { n: string; src: string; srcMobile?: string; tag: string }[] }) {
+function ReelGrid({
+  reels,
+}: {
+  reels: { n: string; src: string; srcMobile?: string; poster: string; tag: string }[];
+}) {
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const [inView, setInView] = useState(false);
-  // Resolved synchronously so phones never begin fetching the heavy desktop clip.
-  const [mobile] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches,
-  );
+  // Videos stay unloaded (poster only) until the grid comes near the screen, and the
+  // file is chosen on the client so phones never fetch the heavy desktop clip.
+  const [armed, setArmed] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMobile(window.matchMedia("(max-width: 768px)").matches);
     const el = wrapRef.current;
     if (!el) return;
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setArmed(true);
+          near.disconnect();
+        }
+      },
+      { rootMargin: "400px 0px" },
+    );
     const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    near.observe(el);
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      near.disconnect();
+      io.disconnect();
+    };
   }, []);
 
   const advance = () => setActive((i) => (i + 1) % reels.length);
@@ -519,14 +699,15 @@ function ReelGrid({ reels }: { reels: { n: string; src: string; srcMobile?: stri
   return (
     <div ref={wrapRef} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
       {reels.map((r, i) => (
-        <Reveal key={r.n} delay={i * 120}>
+        <Reveal key={r.n} delay={i * 60}>
           <ReelCard
-            src={mobile && r.srcMobile ? r.srcMobile : r.src}
+            src={armed ? (mobile && r.srcMobile ? r.srcMobile : r.src) : undefined}
+            poster={r.poster}
             tag={r.tag}
             n={r.n}
             active={i === active && inView}
             muted={muted}
-            preload={i === active ? "auto" : "none"}
+            preload={i === active && inView ? "auto" : "none"}
             onEnded={advance}
             onToggleMute={toggleMute}
           />
@@ -540,517 +721,903 @@ function Index() {
   const { t, lang } = useI18n();
   const spotRef = useSpotlight<HTMLDivElement>();
   const navDim = useNavDim();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 80);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   const heroTitleRef = useParallax<HTMLDivElement>(0.18);
 
   const PRESTATIONS = [
-    { n: "01", slug: "festivals", tag: t("prest.1.tag"), title: t("prest.1.title"), desc: t("prest.1.desc"), img: festivalImg, offset: "" },
-    { n: "02", slug: "concert-live", tag: t("prest.2.tag"), title: t("prest.2.title"), desc: t("prest.2.desc"), img: galaImg, offset: "md:mt-24" },
-    { n: "03", slug: "clubs", tag: t("prest.3.tag"), title: t("prest.3.title"), desc: t("prest.3.desc"), img: clubImg, offset: "" },
+    {
+      n: "01",
+      tag: t("prest.1.tag"),
+      title: t("prest.1.title"),
+      desc: t("prest.1.desc"),
+      img: festivalImg,
+      imgSmall: festivalSmall,
+      offset: "",
+    },
+    {
+      n: "02",
+      tag: t("prest.2.tag"),
+      title: t("prest.2.title"),
+      desc: t("prest.2.desc"),
+      img: galaImg,
+      imgSmall: galaSmall,
+      offset: "md:mt-24",
+    },
+    {
+      n: "03",
+      tag: t("prest.3.tag"),
+      title: t("prest.3.title"),
+      desc: t("prest.3.desc"),
+      img: clubImg,
+      imgSmall: clubSmall,
+      offset: "",
+    },
   ];
 
   const REELS = [
-    { n: "01", src: reelFestivalUrl, srcMobile: reelFestivalMobileUrl, tag: "Fête de la Musique" },
-    { n: "02", src: reelGalaUrl, srcMobile: reelGalaMobileUrl, tag: "Amapiano" },
-    { n: "03", src: reelClubUrl, srcMobile: reelClubMobileUrl, tag: "Club · Paris" },
+    {
+      n: "01",
+      src: reelFestivalUrl,
+      srcMobile: reelFestivalMobileUrl,
+      poster: reelFestivalPoster,
+      tag: "Fête de la Musique",
+    },
+    {
+      n: "02",
+      src: reelGalaUrl,
+      srcMobile: reelGalaMobileUrl,
+      poster: reelGalaPoster,
+      tag: "Amapiano",
+    },
+    {
+      n: "03",
+      src: reelClubUrl,
+      srcMobile: reelClubMobileUrl,
+      poster: reelClubPoster,
+      tag: "Club · Paris",
+    },
   ];
 
   const STATS = [
     { v: "300+", l: t("stats.events") },
     { v: "12", l: t("stats.countries") },
     { v: "50K", l: t("stats.pax") },
-    { v: "08", l: t("stats.years") },
+    { v: "03", l: t("stats.years") },
   ];
 
-  const TESTIMONIALS = [
-    { q: t("testi.1.q"), a: t("testi.1.a") },
-    { q: t("testi.2.q"), a: t("testi.2.a") },
-    { q: t("testi.3.q"), a: t("testi.3.a") },
-  ];
+  // Stages, festivals and brands named in the bio.
+  const STAGES = ["Afro Nation", "WECANDANCE", "Accor Arena", "Ziggo Dome", "Fête de la Musique"];
+  const BRANDS = ["JD Sports", "Salomon"];
+  const CITIES_COUNT = t("stages.cities.list").split(" · ").length;
+  const [storyOpen, setStoryOpen] = useState(false);
 
-  const marqueeWords = [t("marquee.1"), t("marquee.2"), t("marquee.3"), t("marquee.4"), t("marquee.5"), t("marquee.6")];
+  // Booking e-mail opens with a subject and a short brief to fill in.
+  const bookingHref = `mailto:${BOOKING_EMAIL}?subject=${encodeURIComponent(t("cta.mail.subject"))}&body=${encodeURIComponent(t("cta.mail.body"))}`;
+  const [copied, setCopied] = useState(false);
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(BOOKING_EMAIL);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = BOOKING_EMAIL;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+  const introParas = t("about.intro").split("\n\n");
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans overflow-x-hidden">
+    <div
+      id="top"
+      className="min-h-screen bg-background text-foreground font-sans overflow-x-hidden"
+    >
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-accent focus:text-accent-foreground focus:px-4 focus:py-3 focus:font-bold focus:uppercase focus:text-xs focus:tracking-[0.2em]"
+      >
+        {t("a11y.skip")}
+      </a>
       <ScrollProgress />
       {/* ====== Navigation ====== */}
       <nav
-        className={`fixed top-0 inset-x-0 z-50 flex justify-between items-center px-6 md:px-12 py-6 mix-blend-difference transition-all duration-500 ${
-          navDim ? "opacity-25 -translate-y-1 hover:opacity-100 hover:translate-y-0" : "opacity-100 translate-y-0"
-        }`}
+        aria-label="Navigation"
+        className={`fixed top-0 inset-x-0 z-50 flex justify-between items-center px-4 md:px-12 transition-[transform,background-color,padding] duration-300 ease-out focus-within:translate-y-0 ${
+          scrolled
+            ? "py-2 bg-background/85 backdrop-blur-md border-b border-white/10"
+            : "py-4 md:py-5"
+        } ${navDim ? "-translate-y-full" : "translate-y-0"}`}
       >
-        <a href="#" className="font-display text-xl tracking-tighter text-white">
+        <a
+          href="#top"
+          aria-label="LE H, haut de page"
+          className="font-display text-xl tracking-tighter text-white inline-flex items-center min-h-11 px-1 sm:px-2 whitespace-nowrap shrink-0"
+        >
           LE H<span className="text-accent animate-flicker">.</span>
         </a>
-        <div className="hidden md:flex gap-8 text-[11px] font-bold uppercase tracking-[0.2em] text-white absolute left-1/2 -translate-x-1/2">
-          <a href="#prestations" className="nav-link hover:text-accent transition-colors">{t("nav.prestations")}</a>
-          <a href="#showreel" className="nav-link hover:text-accent transition-colors">{t("nav.showreel")}</a>
-          <a href="#about" className="nav-link hover:text-accent transition-colors">{t("nav.about")}</a>
-        </div>
-        <div className="flex items-center gap-4">
-          <LangSwitcher className="hidden sm:inline-flex" />
+        <div className="hidden md:flex gap-8 text-xs font-bold uppercase tracking-[0.2em] text-white absolute left-1/2 -translate-x-1/2">
           <a
-            href={`mailto:${BOOKING_EMAIL}`}
-            className="text-[11px] font-bold uppercase tracking-[0.2em] bg-accent text-accent-foreground px-4 py-2 rounded-sm hover:bg-white transition-colors"
+            href="#prestations"
+            className="nav-link inline-flex items-center min-h-11 hover:text-accent transition-colors"
+          >
+            {t("nav.prestations")}
+          </a>
+          <a
+            href="#showreel"
+            className="nav-link inline-flex items-center min-h-11 hover:text-accent transition-colors"
+          >
+            {t("nav.showreel")}
+          </a>
+          <a
+            href="#about"
+            className="nav-link inline-flex items-center min-h-11 hover:text-accent transition-colors"
+          >
+            {t("nav.about")}
+          </a>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <LangSwitcher />
+          <a
+            href={bookingHref}
+            className="inline-flex items-center min-h-11 text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] bg-accent text-accent-foreground px-3 sm:px-4 rounded-sm whitespace-nowrap hover:bg-white active:scale-[0.97] transition-[background-color,transform] duration-200"
           >
             {t("nav.booking")}
           </a>
         </div>
       </nav>
 
-      {/* ====== Hero ====== */}
-      <section
-        ref={spotRef}
-        className="relative h-screen min-h-[700px] flex flex-col justify-end p-6 md:p-16 overflow-hidden noise"
-        style={{ ["--mx" as string]: "50%", ["--my" as string]: "50%" } as React.CSSProperties}
-      >
-        {/* Aurora warm background */}
-        <div className="aurora-bg" aria-hidden="true" />
+      <main id="main" tabIndex={-1} className="outline-none">
+        {/* ====== Hero ====== */}
+        <section
+          ref={spotRef}
+          data-fx="hype"
+          className="relative min-h-svh md:h-screen md:min-h-[700px] flex flex-col justify-end p-6 pt-32 pb-20 md:p-16 md:pb-24 overflow-hidden noise"
+          style={{ ["--mx" as string]: "50%", ["--my" as string]: "50%" } as React.CSSProperties}
+        >
+          {/* Aurora warm background */}
+          <div className="aurora-bg" aria-hidden="true" style={{ animation: "none" }} />
 
-        {/* Video background */}
-        <div className="absolute inset-0 z-0" aria-hidden="true">
-          <img
-            src={heroImg}
-            alt=""
-            className="w-full h-full object-cover opacity-55"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-transparent to-background/40" />
-        </div>
-
-        {/* 3D WebGL layer (Three.js) — glows over the video via screen blend */}
-        <Hero3D variant="galaxy" className="pointer-events-none absolute inset-0 z-[2] mix-blend-screen opacity-90" />
-
-        {/* Cursor spotlight */}
-        <div
-          className="pointer-events-none absolute inset-0 z-[1] opacity-70 transition-opacity duration-500"
-          style={{
-            background:
-              "radial-gradient(400px circle at var(--mx) var(--my), color-mix(in oklab, var(--accent) 25%, transparent), transparent 70%)",
-          }}
-          aria-hidden="true"
-        />
-
-        {/* Scanline accent */}
-        <div className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/40 to-transparent" />
-
-        {/* Top meta */}
-        <div className="absolute top-24 md:top-32 left-6 md:left-16 z-10 flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-white/70 animate-fade-up">
-          <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
-          {t("hero.status")}
-        </div>
-
-        {/* Rotating badge top-right */}
-        <div className="hidden md:block absolute top-28 right-16 z-10">
-          <div className="relative size-24 animate-spin-slow">
-            <svg viewBox="0 0 100 100" className="w-full h-full text-accent">
-              <defs>
-                <path id="circ" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
-              </defs>
-              <text fontSize="9" letterSpacing="3" fill="currentColor" fontFamily="var(--font-display)">
-                <textPath href="#circ">LE H • LIVE • BOOKING • 2026 • </textPath>
-              </text>
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center text-accent text-xl">✦</span>
-          </div>
-        </div>
-
-        <div className="relative z-10 w-full max-w-6xl animate-fade-up">
-          <div className="flex items-center gap-4 mb-6">
-            <span className="h-px w-10 bg-accent" />
-            <h1 className="text-sm md:text-base uppercase tracking-normal text-accent font-bold">
-              {getPageCopy("home", lang).h1}
-            </h1>
+          {/* Video background */}
+          <div className="absolute inset-0 z-0" aria-hidden="true">
+            <img
+              src={heroImg}
+              srcSet={`${heroSmall} 828w, ${heroImg} 1170w`}
+              sizes="100vw"
+              alt=""
+              width={1170}
+              height={1560}
+              fetchPriority="high"
+              className="hero-photo w-full h-full object-cover opacity-90"
+              style={{ objectPosition: "50% 20%" }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/20 to-transparent" />
           </div>
 
+          {/* Hype: impact flash when the last title line lands, then a soft flash on the beat */}
+          <div className="fx-impact" aria-hidden="true" />
+
+          {/* Mobile scrim: keeps the headline readable over the photo */}
           <div
-            ref={heroTitleRef}
-            className="font-display uppercase text-[13vw] md:text-[8.5vw] lg:text-[7.5vw] leading-[0.88] tracking-[-0.03em] will-change-transform text-balance"
-          >
-            <span className="block glitch" data-text="If you don't">If you don't</span>
-            <span className="block">know you</span>
-            <span className="block shimmer-text animate-glow">gonna know</span>
+            className="md:hidden pointer-events-none absolute inset-x-0 bottom-0 h-[72%] z-[3] bg-gradient-to-t from-background via-background/85 to-transparent"
+            aria-hidden="true"
+          />
+
+          {/* Cursor spotlight */}
+          <div
+            className="pointer-events-none absolute inset-0 z-[1] opacity-70 transition-opacity duration-500"
+            style={{
+              background:
+                "radial-gradient(400px circle at var(--mx) var(--my), color-mix(in oklab, var(--accent) 25%, transparent), transparent 70%)",
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Scanline accent */}
+          <div className="absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-accent/40 to-transparent" />
+
+          {/* Top meta */}
+          <div className="absolute top-24 md:top-32 left-6 md:left-16 z-10 flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/70 animate-fade-up">
+            <span className="size-2 rounded-full bg-accent" />
+            {t("hero.status")}
           </div>
 
-          <p className="mt-6 max-w-2xl text-sm leading-relaxed text-foreground/75">{t("hero.desc")}</p>
-
-          <div className="mt-6 md:mt-8 flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
-            <div className="flex flex-wrap gap-4">
-              <Magnetic>
-                <a href="#showreel" className="group relative cursor-pointer block">
-                  <div className="absolute -inset-1 bg-accent opacity-30 group-hover:opacity-70 blur-md transition-opacity animate-pulse-dot" />
-                  <div className="relative px-8 py-4 bg-background border border-accent/60 text-accent font-bold uppercase tracking-[0.2em] text-xs flex items-center gap-3">
-                    <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
-                    {t("hero.cta.showreel")}
-                  </div>
-                </a>
-              </Magnetic>
-              <Magnetic>
-                <a
-                  href={`mailto:${BOOKING_EMAIL}`}
-                  className="block px-8 py-4 border border-white/15 text-white font-bold uppercase tracking-[0.2em] text-xs hover:bg-accent hover:text-accent-foreground hover:border-accent transition-colors"
+          {/* Rotating badge top-right */}
+          <div className="hidden md:block absolute top-28 right-16 z-10">
+            <div className="relative size-24">
+              <svg viewBox="0 0 100 100" className="w-full h-full text-accent">
+                <defs>
+                  <path id="circ" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" />
+                </defs>
+                <text
+                  fontSize="9"
+                  letterSpacing="3"
+                  fill="currentColor"
+                  fontFamily="var(--font-display)"
                 >
-                  {t("hero.cta.book")}
-                </a>
-              </Magnetic>
+                  <textPath href="#circ">LE H • LIVE • BOOKING • 2026 • </textPath>
+                </text>
+              </svg>
+              <span className="absolute inset-0 flex items-center justify-center text-accent text-xl">
+                ✦
+              </span>
             </div>
           </div>
-        </div>
 
+          <div className="relative z-10 w-full max-w-6xl animate-fade-up">
+            <div className="flex items-center gap-4 mb-6">
+              <span className="h-px w-10 bg-accent" />
+              <h1 className="text-sm md:text-base uppercase tracking-normal text-accent font-bold">
+                {getPageCopy("home", lang).h1}
+              </h1>
+            </div>
 
-        {/* Bottom strip */}
-        <div className="absolute bottom-0 inset-x-0 border-t border-white/5 px-6 md:px-16 py-4 flex justify-between items-center text-[10px] uppercase tracking-[0.3em] text-white/55 z-10">
-          <span className="animate-float">↓ {t("hero.scroll")}</span>
-          <LangSwitcher />
-          <span className="hidden md:block">{t("hero.location")}</span>
-        </div>
-      </section>
+            <div
+              ref={heroTitleRef}
+              className="font-display uppercase text-[13vw] md:text-[8.5vw] lg:text-[7.5vw] leading-[0.88] tracking-[-0.03em] will-change-transform text-balance"
+            >
+              <span className="hero-line block">If you don't</span>
+              <span className="hero-line block">know you</span>
+              <span className="hero-line hero-line-hit block shimmer-text shimmer-static">
+                gonna know
+              </span>
+            </div>
 
-      {/* ====== Marquee ====== */}
-      <div className="border-y border-white/10 py-6 overflow-hidden bg-background marquee-mask">
-        <div className="animate-marquee flex whitespace-nowrap gap-12 items-center">
-          {Array.from({ length: 2 }).map((_, k) => (
-            <div key={k} className="flex items-center gap-12 pr-12">
-              {["LE H", "THE VOICE", "LE H", "THE VIBEGIVER", "LE H", "THE ENERGY", "LE H", "THE HOST"].map(
-                (w, i) => (
+            <p className="mt-6 max-w-2xl text-sm leading-relaxed text-foreground/75">
+              {t("hero.desc")}
+            </p>
+
+            <div className="mt-6 md:mt-8 flex flex-col md:flex-row md:items-center gap-6 md:gap-10">
+              <div className="flex flex-wrap gap-4">
+                <Magnetic>
+                  <a
+                    href={bookingHref}
+                    className="group relative flex items-center gap-3 min-h-12 px-8 bg-accent text-accent-foreground font-bold uppercase tracking-[0.2em] text-xs hover:bg-white active:scale-[0.97] transition-[background-color,transform] duration-200"
+                  >
+                    <span
+                      className="absolute -inset-1 bg-accent opacity-30 blur-md transition-opacity group-hover:opacity-60 -z-10"
+                      aria-hidden="true"
+                    />
+                    {t("hero.cta.book")}
+                    <span
+                      className="transition-transform duration-300 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    >
+                      →
+                    </span>
+                  </a>
+                </Magnetic>
+                <Magnetic>
+                  <a
+                    href="#showreel"
+                    className="flex items-center gap-3 min-h-12 px-8 border border-white/20 text-white font-bold uppercase tracking-[0.2em] text-xs hover:border-accent hover:text-accent active:scale-[0.97] transition-[color,border-color,transform] duration-200"
+                  >
+                    <svg
+                      width="10"
+                      height="12"
+                      viewBox="0 0 10 12"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M0 0l10 6-10 6z" />
+                    </svg>
+                    {t("hero.cta.showreel")}
+                  </a>
+                </Magnetic>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom strip */}
+          <div className="absolute bottom-0 inset-x-0 border-t border-white/5 px-6 md:px-16 py-4 flex justify-between items-center text-xs uppercase tracking-[0.3em] text-white/55 z-10">
+            <span>↓ {t("hero.scroll")}</span>
+            <span className="hidden md:block">{t("hero.location")}</span>
+          </div>
+        </section>
+
+        {/* ====== Marquee ====== */}
+        <div
+          className="border-y border-white/10 py-6 overflow-hidden bg-background marquee-mask"
+          aria-hidden="true"
+        >
+          <div className="animate-marquee flex whitespace-nowrap gap-12 items-center">
+            {Array.from({ length: 2 }).map((_, k) => (
+              <div key={k} className="flex items-center gap-12 pr-12">
+                {[
+                  "LE H",
+                  "THE VOICE",
+                  "LE H",
+                  "THE VIBEGIVER",
+                  "LE H",
+                  "THE ENERGY",
+                  "LE H",
+                  "THE HOST",
+                ].map((w, i) => (
                   <span
                     key={i}
                     className={`font-display text-3xl md:text-5xl uppercase ${
-                      i % 2 === 0 ? "text-white/15" : "text-accent"
+                      i % 2 === 0 ? "text-white/40" : "text-accent"
                     }`}
                   >
                     {w}
                   </span>
-                ),
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ====== Prestations ====== */}
-      <section id="prestations" className="py-24 md:py-40 px-6 md:px-8 relative">
-        <div className="max-w-7xl mx-auto">
-          <Reveal>
-            <div className="flex justify-between items-end mb-16 flex-wrap gap-6">
-              <div>
-                <span className="text-accent font-bold uppercase tracking-[0.3em] text-[10px] block mb-4">
-                  {t("prest.eyebrow")}
-                </span>
-                <h2 className="font-display text-3xl md:text-5xl uppercase">
-                  {t("prest.title")}
-                </h2>
+                ))}
               </div>
-              <div className="hidden md:block h-px flex-1 bg-white/10 mx-12 mb-4" />
-              <p className="text-white/60 text-sm max-w-xs">
-                {t("prest.intro")}
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PRESTATIONS.map((p, i) => (
-              <Reveal key={p.n} delay={i * 120}>
-                <Tilt3D max={10} className={p.offset}>
-                <Link
-                  to="/playgrounds/$slug"
-                  params={{ slug: p.slug }}
-                  aria-label={`${p.tag} — ${t("pg.gallery")}`}
-                  className="group relative block overflow-hidden bg-surface cursor-pointer"
-                >
-                  <div className="relative aspect-[9/16] w-full overflow-hidden">
-                    <img
-                      src={p.img}
-                      alt={p.tag}
-                      loading="lazy"
-                      width={1024}
-                      height={1536}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-accent/30 via-transparent to-transparent mix-blend-overlay" />
-                    <span className="absolute top-4 left-4 size-3 border-t border-l border-accent" />
-                    <span className="absolute top-4 right-4 size-3 border-t border-r border-accent opacity-60" />
-                    <span className="absolute top-4 right-4 text-[10px] text-accent font-mono pr-5">{p.n}</span>
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 depth-layer">
-                    <span className="text-accent text-[10px] font-bold uppercase tracking-[0.3em] mb-3 block">
-                      {p.tag}
-                    </span>
-                    <h3 className="font-display text-2xl md:text-3xl uppercase leading-[0.95] whitespace-pre-line mb-4">
-                      {p.title}
-                    </h3>
-                    <p className="text-white/55 text-sm leading-relaxed max-w-[28ch]">
-                      {p.desc}
-                    </p>
-                    <span className="mt-5 inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] font-bold text-accent opacity-80 group-hover:opacity-100 group-hover:gap-4 transition-all">
-                      {t("pg.gallery")} <span aria-hidden="true">→</span>
-                    </span>
-                  </div>
-                </Link>
-                </Tilt3D>
-              </Reveal>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* ====== About ====== */}
-      <section id="about" className="py-20 md:py-28 px-6 md:px-12">
-        <div className="max-w-5xl mx-auto">
-          <Reveal threshold={0.01}>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-center">
-              {/* Text — left, compact */}
-              <div className="min-w-0 self-center md:col-span-8 space-y-4 text-sm leading-[1.7] text-foreground/65 [overflow-wrap:anywhere]">
+        {/* ====== Prestations ====== */}
+        <section id="prestations" className="py-24 md:py-40 px-6 md:px-8 relative">
+          <div className="max-w-7xl mx-auto">
+            <Reveal>
+              <div className="flex justify-between items-end mb-16 flex-wrap gap-6">
                 <div>
-                <span className="text-accent font-bold uppercase tracking-[0.3em] text-[10px] block mb-3">
-                  {t("about.eyebrow")}
-                </span>
-                <h2 className="font-display text-3xl lg:text-4xl uppercase leading-[1.1] tracking-normal text-foreground text-balance">
-                  {t("about.title")}
-                </h2>
-                </div>
-
-                <div className="space-y-4">
-                  {t("about.intro").split("\n\n").map((p, i) => (
-                    <p key={i}>{p}</p>
-                  ))}
-                </div>
-
-                <div className="space-y-4">
-                  <span className="text-accent font-bold uppercase tracking-[0.35em] text-[11px] block leading-[1.7]">
-                    {t("about.vibe.title")}
+                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+                    {t("prest.eyebrow")}
                   </span>
-                  <div className="space-y-4">
-                    {t("about.vibe.p1").split("\n\n").map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                  </div>
-                  <blockquote className="relative pl-5 border-l-2 border-accent">
-                    <p className="font-display text-sm uppercase leading-[1.7] tracking-normal text-foreground">
-                      {t("about.vibe.quote")}
-                    </p>
-                  </blockquote>
+                  <RevealGroup
+                    as="h2"
+                    className="text-balance font-display text-3xl md:text-5xl uppercase"
+                  >
+                    <Words text={t("prest.title")} />
+                  </RevealGroup>
                 </div>
-
-                <div className="space-y-4">
-                  <span className="text-accent font-bold uppercase tracking-[0.35em] text-[11px] block leading-[1.7]">
-                    {t("about.versatility.title")}
-                  </span>
-                  <div className="space-y-4">
-                    {t("about.versatility.p1").split("\n\n").map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                    {t("about.versatility.p2").split("\n\n").map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                  </div>
-                </div>
-
-                <p className="font-display text-sm uppercase text-accent leading-[1.7] tracking-normal">
-                  {t("about.conclusion")}
-                </p>
-
-                <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-[0.2em] font-bold leading-[1.7]">
-                  {[t("about.tag.1"), t("about.tag.2"), t("about.tag.3"), t("about.tag.4"), t("about.tag.5")].map((tag) => (
-                    <span
-                      key={tag}
-                      className="max-w-full border border-foreground/15 px-3 py-1.5 text-foreground/70 hover:border-accent hover:text-accent hover:-translate-y-0.5 transition-all duration-300"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <div className="hidden md:block h-px flex-1 bg-white/10 mx-12 mb-4" />
+                <p className="text-white/60 text-sm max-w-xs">{t("prest.intro")}</p>
               </div>
+            </Reveal>
 
-              {/* Portrait — right, smaller, no sticky */}
-              <div className="min-w-0 self-center w-full max-w-xs mx-auto md:max-w-none md:col-span-4">
-                <Tilt3D max={6}>
-                  <div className="relative aspect-[3/4] overflow-hidden border border-foreground/10 noise">
-                    <img
-                      src={portraitImg}
-                      alt="LE H portrait"
-                      loading="lazy"
-                      width={1024}
-                      height={1536}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-background/70 to-transparent" />
-                    <div className="absolute bottom-5 left-5 right-5 flex justify-between items-end text-[10px] uppercase tracking-[0.25em] font-mono">
-                      <span className="text-accent">// LE H</span>
-                      <span className="text-foreground/60">Paris, FR</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {PRESTATIONS.map((p, i) => (
+                <Reveal key={p.n} delay={i * 60}>
+                  <Tilt3D max={10} className={p.offset}>
+                    <div className="group relative block overflow-hidden bg-surface">
+                      <div className="relative aspect-[9/16] w-full overflow-hidden">
+                        <img
+                          src={p.img}
+                          srcSet={`${p.imgSmall} 640w, ${p.img} 1080w`}
+                          sizes="(min-width: 768px) 33vw, 100vw"
+                          alt={p.tag}
+                          loading="lazy"
+                          decoding="async"
+                          width={1080}
+                          height={1440}
+                          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700 scale-105 group-hover:scale-110"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-accent/30 via-transparent to-transparent mix-blend-overlay" />
+                        <span className="absolute top-4 left-4 size-3 border-t border-l border-accent" />
+                        <span className="absolute top-4 right-4 size-3 border-t border-r border-accent opacity-60" />
+                        <span className="absolute top-4 right-4 text-xs text-accent font-mono pr-5">
+                          {p.n}
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-6 md:p-8 depth-layer">
+                        <span className="text-accent text-xs font-bold uppercase tracking-[0.3em] mb-3 block">
+                          {p.tag}
+                        </span>
+                        <h3 className="font-display text-2xl md:text-3xl uppercase leading-[0.95] whitespace-pre-line mb-4">
+                          {p.title}
+                        </h3>
+                        <p className="text-white/55 text-sm leading-relaxed max-w-[28ch]">
+                          {p.desc}
+                        </p>
+                      </div>
                     </div>
-                    <span className="absolute top-5 left-5 size-3 border-t-2 border-l-2 border-accent" />
-                    <span className="absolute top-5 right-5 size-3 border-t-2 border-r-2 border-accent" />
-                  </div>
-                </Tilt3D>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ====== Showreel ====== */}
-      <section id="showreel" className="relative py-24 md:py-32 overflow-hidden">
-        <div className="aurora-bg" aria-hidden="true" style={{ opacity: 0.25 }} />
-        <Hero3D variant="wave" className="pointer-events-none absolute inset-0 z-0 mix-blend-screen opacity-30" />
-        <div className="px-6 md:px-16 max-w-7xl mx-auto relative">
-          <Reveal>
-            <div className="mb-12 flex items-end justify-between flex-wrap gap-6">
-              <div>
-                <span className="text-accent font-bold uppercase tracking-[0.3em] text-[10px] block mb-4">
-                  {t("show.eyebrow")}
-                </span>
-                <h2 className="font-display text-3xl md:text-6xl uppercase">
-                  {t("show.title1")}<br />
-                  <span className="shimmer-text italic">{t("show.title2")}</span>
-                </h2>
-              </div>
-              <div className="flex items-center gap-3 text-[10px] uppercase tracking-[0.3em] text-white/60">
-                <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
-                {t("show.live")}
-              </div>
-            </div>
-          </Reveal>
-
-          <ReelGrid reels={REELS} />
-
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 border-y border-white/10 divide-x divide-white/10">
-            {STATS.map((s, i) => (
-              <Reveal key={s.l} delay={i * 80}>
-                <div className="px-6 py-8 md:py-10 group">
-                  <div className="font-display text-4xl md:text-6xl text-accent glow-text group-hover:animate-glow">
-                    <CountUp value={s.v} />
-                  </div>
-                  <div className="mt-2 text-[10px] uppercase tracking-[0.3em] text-white/60">
-                    {s.l}
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ====== Reverse Marquee ====== */}
-      <div className="border-y border-white/10 py-5 overflow-hidden bg-surface/40 marquee-mask">
-        <div className="animate-marquee-reverse flex whitespace-nowrap gap-10 items-center text-white/55">
-          {Array.from({ length: 2 }).map((_, k) => (
-            <div key={k} className="flex items-center gap-10 pr-10 text-[11px] uppercase tracking-[0.3em] font-bold">
-              {marqueeWords.map((w, i) => (
-                <span key={i} className="flex items-center gap-10">
-                  <span>{w}</span>
-                  <span className="text-accent">/</span>
-                </span>
+                  </Tilt3D>
+                </Reveal>
               ))}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ====== Testimonials ====== */}
-      <section className="py-24 px-6 md:px-16 border-t border-white/10">
-        <div className="max-w-7xl mx-auto">
-          <Reveal>
-            <span className="text-accent font-bold uppercase tracking-[0.3em] text-[10px] block mb-4">
-              {t("testi.eyebrow")}
-            </span>
-            <h2 className="font-display text-3xl md:text-5xl uppercase mb-16 max-w-2xl">
-              {t("testi.title")}
-            </h2>
-          </Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/10">
-            {TESTIMONIALS.map((tItem, i) => (
-              <Reveal key={i} delay={i * 100}>
-                <div className="bg-background h-full p-8 md:p-10 flex flex-col justify-between min-h-[260px] group hover:bg-surface transition-colors">
-                  <p className="font-display text-3xl text-accent leading-none mb-4 group-hover:animate-glow">"</p>
-                  <p className="text-white/75 text-base leading-relaxed flex-1">
-                    {tItem.q}
-                  </p>
-                  <p className="mt-6 text-[10px] uppercase tracking-[0.25em] text-white/60 font-bold">
-                    {tItem.a}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ====== CTA / Contact ====== */}
-      <section id="contact" className="relative py-32 md:py-48 px-6 md:px-16 overflow-hidden">
-        <div className="aurora-bg" aria-hidden="true" />
-        <div className="absolute inset-0 z-0 opacity-30">
-          <img src={heroImg} alt="" className="w-full h-full object-cover grayscale" loading="lazy" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background via-background/80 to-background" />
-        </div>
-        <Hero3D variant="rings" className="pointer-events-none absolute inset-0 z-[1] mix-blend-screen opacity-45" />
-        <div className="relative z-10 max-w-5xl mx-auto text-center">
-          <Reveal>
-            <span className="text-accent font-bold uppercase tracking-[0.3em] text-[10px] block mb-8">
-              {t("cta.eyebrow")}
-            </span>
-            <h2 className="font-display text-5xl md:text-7xl lg:text-9xl leading-[0.9] uppercase mb-12">
-              {t("cta.title")}
-            </h2>
-            <p className="text-white/65 max-w-xl mx-auto mb-12">
-              {t("cta.desc")}
-            </p>
-          </Reveal>
-          <Reveal delay={150}>
-            <div className="flex flex-wrap justify-center gap-4 mb-12">
-              <Magnetic strength={0.45}>
-                <a
-                  href={`mailto:${BOOKING_EMAIL}`}
-                  className="group relative block px-10 py-5 bg-accent text-accent-foreground font-display text-base md:text-lg uppercase tracking-tighter hover:bg-white transition-colors"
-                >
-                  <span className="absolute -inset-1 bg-accent opacity-40 blur-lg group-hover:opacity-80 transition-opacity" aria-hidden="true" />
-                  <span className="relative">{t("cta.book")}</span>
-                </a>
-              </Magnetic>
-            </div>
-            <div className="flex flex-wrap justify-center gap-8 text-[11px] uppercase tracking-[0.3em] text-white/60 font-bold">
-              <a href={`mailto:${BOOKING_EMAIL}`} className="hover:text-accent transition-colors">
-                {BOOKING_EMAIL}
-              </a>
-            </div>
-            <div className="mt-14 border-t border-white/10 pt-8 text-left">
-              <p className="font-display text-[10px] uppercase tracking-[0.3em] text-white/60 mb-6">
-                {t("docs.title")}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-6">
-                {[
-                  { key: "press", asset: pressKitAsset },
-                  { key: "contractIdf", asset: contractIdfAsset },
-                  { key: "contract", asset: contractAsset },
-                ].map(({ key, asset }) => (
-                  <div key={key} className="min-w-0 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-display text-sm text-foreground">{t(`docs.${key}`)}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t(`docs.${key}.info`)}</p>
+        {/* ====== Showreel ====== */}
+        <section id="showreel" className="relative py-24 md:py-32 overflow-hidden">
+          <div className="aurora-bg" aria-hidden="true" style={{ opacity: 0.25 }} />
+          <Hero3D
+            variant="wave"
+            className="hidden md:block pointer-events-none absolute inset-0 z-0 mix-blend-screen opacity-30"
+          />
+          <div className="px-6 md:px-16 max-w-7xl mx-auto relative">
+            <Reveal>
+              <div className="mb-12 flex items-end justify-between flex-wrap gap-6">
+                <div>
+                  <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+                    {t("show.eyebrow")}
+                  </span>
+                  <RevealGroup
+                    as="h2"
+                    className="text-balance font-display text-3xl md:text-6xl uppercase"
+                  >
+                    <Words text={t("show.title1")} /> <br />
+                    <span className="shimmer-text italic">
+                      <Words text={t("show.title2")} start={t("show.title1").split(" ").length} />
+                    </span>
+                  </RevealGroup>
+                </div>
+                <div className="flex items-center gap-3 text-xs uppercase tracking-[0.3em] text-white/60">
+                  <span className="size-2 rounded-full bg-accent animate-pulse-dot" />
+                  {t("show.live")}
+                </div>
+              </div>
+            </Reveal>
+
+            <ReelGrid reels={REELS} />
+
+            <div className="mt-16 grid grid-cols-2 md:grid-cols-4 border-y border-white/10 divide-x divide-white/10">
+              {STATS.map((s, i) => (
+                <Reveal key={s.l} delay={i * 40}>
+                  <div className="px-6 py-8 md:py-10 group">
+                    <div className="font-display text-4xl md:text-6xl text-accent glow-text tabular-nums group-hover:animate-glow">
+                      <CountUp value={s.v} />
                     </div>
-                    <Button asChild variant="outline" size="icon" className="shrink-0 text-accent">
-                      <a href={asset.url} download={asset.original_filename} aria-label={`${t("docs.download")} — ${t(`docs.${key}`)}`} title={`${t("docs.download")} — ${t(`docs.${key}`)}`}>
-                        <Download aria-hidden="true" />
-                      </a>
-                    </Button>
+                    <div className="mt-2 text-xs uppercase tracking-[0.3em] text-white/60">
+                      {s.l}
+                    </div>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ====== About ====== */}
+        <section id="about" className="relative py-24 md:py-40 px-6 md:px-12">
+          <div className="max-w-7xl mx-auto">
+            <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+              {t("about.eyebrow")}
+            </span>
+            <RevealGroup
+              as="h2"
+              className="text-balance font-display text-4xl md:text-6xl lg:text-7xl uppercase leading-[0.95] tracking-tight max-w-5xl text-balance"
+            >
+              <Words text={t("about.title")} />
+            </RevealGroup>
+
+            {/* Three facts that sum him up */}
+            <Reveal rise={false} className="mt-14 md:mt-20">
+              <div className="grid grid-cols-1 md:grid-cols-3 border-y border-white/10 divide-y md:divide-y-0 md:divide-x divide-white/10">
+                {[1, 2, 3].map((k) => (
+                  <div key={k} className="py-8 md:py-10 md:px-8 first:md:pl-0">
+                    <p className="font-display text-3xl md:text-4xl lg:text-5xl uppercase leading-none text-foreground">
+                      {t(`about.fact.${k}`)}
+                    </p>
+                    <p className="mt-3 text-xs uppercase tracking-[0.3em] text-white/55">
+                      {t(`about.fact.${k}.l`)}
+                    </p>
                   </div>
                 ))}
               </div>
+            </Reveal>
+
+            <div className="mt-16 md:mt-24 grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 items-start">
+              {/* Portrait — large, sticky on desktop */}
+              <div className="md:col-span-5 md:sticky md:top-24">
+                <CurtainReveal className="relative aspect-[4/5] overflow-hidden border border-foreground/10">
+                  <img
+                    src={portraitImg}
+                    alt="LE H, micro en main, en coulisses"
+                    loading="lazy"
+                    width={1100}
+                    height={1364}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
+                  <span className="absolute bottom-5 left-5 text-xs uppercase tracking-[0.25em] font-mono text-accent">
+                    // LE H
+                  </span>
+                  <span className="absolute top-5 left-5 size-3 border-t-2 border-l-2 border-accent" />
+                  <span className="absolute top-5 right-5 size-3 border-t-2 border-r-2 border-accent" />
+                </CurtainReveal>
+              </div>
+
+              {/* Story */}
+              <Reveal rise={false} className="md:col-span-7 min-w-0 [overflow-wrap:anywhere]">
+                <p className="text-lg md:text-2xl leading-relaxed text-foreground/85">
+                  {introParas[0]}
+                </p>
+
+                <blockquote className="mt-12 relative pl-6 md:pl-8 border-l-2 border-accent">
+                  <p className="font-display text-2xl md:text-4xl uppercase leading-[1.05] text-foreground">
+                    {t("about.vibe.quote")}
+                  </p>
+                </blockquote>
+
+                {/* Full story, folded by default (still in the page for search engines) */}
+                <div
+                  id="about-story"
+                  className={`grid transition-[grid-template-rows,opacity] ease-out ${storyOpen ? "duration-500" : "duration-300"} ${
+                    storyOpen
+                      ? "grid-rows-[1fr] opacity-100 mt-12"
+                      : "grid-rows-[0fr] opacity-0 mt-0"
+                  }`}
+                  aria-hidden={!storyOpen}
+                >
+                  <div className="overflow-hidden">
+                    <div className="space-y-5 text-sm md:text-base leading-[1.8] text-foreground/70">
+                      {introParas.slice(1).map((para, i) => (
+                        <p key={`i${i}`}>{para}</p>
+                      ))}
+                      {t("about.vibe.p1")
+                        .split("\n\n")
+                        .map((para, i) => (
+                          <p key={`v${i}`}>{para}</p>
+                        ))}
+                      <span className="block pt-4 text-accent font-bold uppercase tracking-[0.35em] text-xs">
+                        {t("about.versatility.title")}
+                      </span>
+                      {[t("about.versatility.p1"), t("about.versatility.p2")]
+                        .flatMap((x) => x.split("\n\n"))
+                        .map((para, i) => (
+                          <p key={`x${i}`}>{para}</p>
+                        ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setStoryOpen((o) => !o)}
+                    aria-expanded={storyOpen}
+                    aria-controls="about-story"
+                    className="group mt-10 inline-flex items-center min-h-11 gap-3 text-xs uppercase tracking-[0.3em] font-bold text-accent cursor-pointer"
+                  >
+                    <span className="relative">
+                      {storyOpen ? t("about.less") : t("about.more")}
+                      <span className="absolute -bottom-1 left-0 h-px w-full origin-left scale-x-50 bg-accent transition-transform duration-500 group-hover:scale-x-100" />
+                    </span>
+                    <span
+                      className={`transition-transform duration-500 ${storyOpen ? "rotate-45" : ""}`}
+                      aria-hidden="true"
+                    >
+                      +
+                    </span>
+                  </button>
+
+                  <p className="mt-12 font-display text-xl md:text-2xl uppercase text-accent leading-tight">
+                    {t("about.conclusion")}
+                  </p>
+
+                  <div className="mt-8 flex flex-wrap gap-2 text-xs uppercase tracking-[0.2em] font-bold leading-[1.7]">
+                    {[t("about.tag.2"), t("about.tag.3"), t("about.tag.4"), t("about.tag.5")].map(
+                      (tag) => (
+                        <span
+                          key={tag}
+                          className="max-w-full border border-foreground/15 px-3 py-1.5 text-foreground/70"
+                        >
+                          {tag}
+                        </span>
+                      ),
+                    )}
+                  </div>
+
+                  {/* Bonus: his own release, kept compact (the site is about the MC) */}
+                  <div className="release-mini group mt-10 flex items-center gap-8 max-w-md border border-white/10 bg-surface/40 p-4 pr-5">
+                    <a
+                      href={RELEASE.allPlatforms}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative block size-20 shrink-0"
+                      aria-label={`${t("music.listen")} ${RELEASE.title} (${t("footer.newtab")})`}
+                    >
+                      <span className="mini-vinyl" aria-hidden="true">
+                        <img src={kpataCover} alt="" width={600} height={600} loading="lazy" />
+                      </span>
+                      <img
+                        src={kpataCover}
+                        alt={`${RELEASE.title}, ${RELEASE.artist}`}
+                        width={600}
+                        height={600}
+                        loading="lazy"
+                        decoding="async"
+                        className="relative size-20 object-cover border border-white/10"
+                      />
+                    </a>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs uppercase tracking-[0.25em] font-bold text-accent">
+                        {t("music.eyebrow")}
+                      </p>
+                      <p className="font-display text-2xl uppercase leading-none mt-1">
+                        {RELEASE.title}
+                      </p>
+                      <p className="mt-1 text-xs text-white/60">{t("music.mini")}</p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {RELEASE.platforms.slice(0, 3).map((pl) => (
+                          <a
+                            key={pl.label}
+                            href={pl.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={pl.label}
+                            aria-label={`${t("music.listen")} ${pl.label} (${t("footer.newtab")})`}
+                            className="relative flex size-11 items-center justify-center overflow-hidden border border-white/15 text-white/80 hover:bg-accent hover:border-accent hover:text-accent-foreground active:scale-95 transition-[color,background-color,border-color,transform] duration-200"
+                          >
+                            <SocialIcon icon={pl.icon} />
+                          </a>
+                        ))}
+                        <a
+                          href={RELEASE.allPlatforms}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="basis-full inline-flex items-center gap-1 min-h-11 whitespace-nowrap text-xs uppercase tracking-[0.15em] font-bold text-accent hover:text-white transition-colors"
+                        >
+                          {t("music.all")} <span aria-hidden="true">→</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Reveal>
             </div>
-          </Reveal>
-        </div>
-      </section>
+          </div>
+        </section>
+
+        {/* ====== Stages & brands — tour line-up ====== */}
+        <section className="relative py-24 md:py-36 px-6 md:px-16 overflow-hidden">
+          <div className="max-w-7xl mx-auto">
+            {/* Header: title left, tour counters right */}
+            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-10 mb-12 md:mb-16">
+              <div>
+                <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-4">
+                  {t("stages.eyebrow")}
+                </span>
+                <RevealGroup
+                  as="h2"
+                  className="text-balance font-display text-4xl md:text-6xl uppercase max-w-3xl leading-[0.95]"
+                >
+                  <Words text={t("stages.title")} />
+                </RevealGroup>
+              </div>
+              <Reveal rise={false}>
+                <dl className="grid grid-cols-3 border border-white/10 divide-x divide-white/10">
+                  {[
+                    { v: String(STAGES.length).padStart(2, "0"), l: t("stages.venues") },
+                    { v: String(CITIES_COUNT).padStart(2, "0"), l: t("stages.cities") },
+                    { v: String(BRANDS.length).padStart(2, "0"), l: t("stages.brands") },
+                  ].map((c) => (
+                    <div key={c.l} className="px-5 md:px-7 py-4 flex flex-col-reverse">
+                      <dt className="mt-1 text-xs uppercase tracking-[0.25em] text-white/55">
+                        {c.l}
+                      </dt>
+                      <dd className="font-display text-3xl md:text-4xl text-accent tabular-nums leading-none">
+                        {c.v}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Reveal>
+            </div>
+
+            {/* Line-up: one row per stage, like a tour poster */}
+            <RevealGroup as="div" className="lineup">
+              <ol className="border-b border-white/10">
+                {STAGES.map((name, i) => (
+                  <li
+                    key={name}
+                    style={{ ["--i" as string]: i } as React.CSSProperties}
+                    className="lineup-row group relative"
+                  >
+                    <div className="lineup-content relative z-10 grid grid-cols-[2.5rem_1fr] md:grid-cols-[4.5rem_minmax(0,1fr)_13rem_15rem_1.5rem] items-center gap-x-4 md:gap-x-8 gap-y-2 py-5 md:py-7">
+                      <span className="font-mono text-xs text-accent">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="font-display text-3xl md:text-5xl lg:text-6xl uppercase tracking-tight leading-none transition-[color,transform] duration-300 ease-out group-hover:text-accent md:group-hover:translate-x-3">
+                        {name}
+                      </span>
+                      <span className="col-start-2 md:col-start-auto text-xs uppercase tracking-[0.25em] font-bold text-accent">
+                        {t(`stages.v${i + 1}.type`)}
+                        <span className="md:hidden text-white/55 font-normal tracking-normal normal-case">
+                          {" "}
+                          · {t(`stages.v${i + 1}.detail`)}
+                        </span>
+                      </span>
+                      <span className="hidden md:block text-sm text-white/60">
+                        {t(`stages.v${i + 1}.detail`)}
+                      </span>
+                      <span
+                        className="hidden md:block text-accent text-lg transition-transform duration-500 group-hover:rotate-90"
+                        aria-hidden="true"
+                      >
+                        ✦
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </RevealGroup>
+
+            {/* Brands + cities, framed like the reel cards */}
+            <div className="mt-12 md:mt-16 grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-6">
+              {[
+                { key: "brands", label: t("stages.brands"), items: BRANDS, big: true },
+                {
+                  key: "cities",
+                  label: t("stages.cities"),
+                  items: t("stages.cities.list").split(" · "),
+                  big: false,
+                },
+              ].map((card, ci) => (
+                <Reveal key={card.key} rise={false} delay={ci * 80}>
+                  <div className="relative h-full border border-white/10 bg-surface/40 p-6 md:p-8 hover:border-accent/50 transition-colors duration-300">
+                    <span
+                      className="absolute top-3 left-3 size-3 border-t border-l border-accent"
+                      aria-hidden="true"
+                    />
+                    <span
+                      className="absolute top-3 right-3 size-3 border-t border-r border-accent opacity-60"
+                      aria-hidden="true"
+                    />
+                    <div className="flex items-center justify-between mb-6">
+                      <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs">
+                        {card.label}
+                      </span>
+                      <span className="font-mono text-xs text-white/55">
+                        // {String(card.items.length).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <ul
+                      className={`flex flex-wrap items-baseline gap-x-4 md:gap-x-5 gap-y-2 font-display uppercase tracking-tight ${card.big ? "text-3xl md:text-4xl" : "text-xl md:text-3xl"}`}
+                    >
+                      {card.items.map((it, k) => (
+                        <li key={it} className="flex items-baseline gap-x-4 md:gap-x-5">
+                          {it}
+                          {k < card.items.length - 1 && (
+                            <span className="text-accent/70 font-sans text-base" aria-hidden="true">
+                              /
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ====== CTA / Contact ====== */}
+        <section id="contact" className="relative py-24 md:py-36 px-6 md:px-16 overflow-hidden">
+          <SectionWipe />
+          <Hero3D
+            variant="rings"
+            className="pointer-events-none absolute inset-0 z-[1] mix-blend-screen opacity-20"
+          />
+          <div className="relative z-10 max-w-5xl mx-auto text-center">
+            <span className="text-accent font-bold uppercase tracking-[0.3em] text-xs block mb-8">
+              {t("cta.eyebrow")}
+            </span>
+            <RevealGroup
+              as="h2"
+              className="text-balance font-display text-5xl md:text-7xl lg:text-9xl leading-[0.9] uppercase mb-10"
+            >
+              <Words text={t("cta.title")} />
+            </RevealGroup>
+            <Reveal rise={false}>
+              <p className="text-white/70 max-w-xl mx-auto mb-12">{t("cta.desc")}</p>
+
+              {/* Two actions, same weight: book (primary) and press kit (secondary) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4">
+                <Magnetic strength={0.35}>
+                  <a
+                    href={bookingHref}
+                    className="group relative flex items-center justify-center gap-4 min-h-16 px-10 bg-accent text-accent-foreground font-display text-lg md:text-xl uppercase tracking-tight hover:bg-white active:scale-[0.97] transition-[background-color,transform] duration-200"
+                  >
+                    <span
+                      className="absolute -inset-1 bg-accent opacity-35 blur-lg transition-opacity group-hover:opacity-70 -z-10"
+                      aria-hidden="true"
+                    />
+                    {t("cta.book")}
+                    <span
+                      className="transition-transform duration-300 group-hover:translate-x-2"
+                      aria-hidden="true"
+                    >
+                      →
+                    </span>
+                  </a>
+                </Magnetic>
+                <a
+                  href={PRESS_KIT_URL}
+                  download
+                  className="group flex items-center justify-center gap-4 min-h-16 px-6 md:px-8 border border-white/20 text-left hover:border-accent active:scale-[0.97] transition-[border-color,transform] duration-200"
+                >
+                  <span className="relative flex size-9 items-center justify-center overflow-hidden border border-white/15 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground group-hover:border-accent">
+                    <Download className="size-4 download-icon" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block font-display text-base uppercase tracking-tight text-foreground group-hover:text-accent transition-colors">
+                      {t("docs.press")}
+                    </span>
+                    <span className="block text-xs text-white/60">{t("docs.press.info")}</span>
+                  </span>
+                </a>
+              </div>
+
+              {/* Readable e-mail + copy, for visitors without a mail app */}
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+                <span className="text-base md:text-lg text-white/80 select-all">
+                  {BOOKING_EMAIL}
+                </span>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex items-center gap-2 min-h-11 px-3 border border-white/15 text-xs uppercase tracking-[0.2em] font-bold text-white/70 hover:border-accent hover:text-accent active:scale-[0.97] transition-[color,border-color,transform] duration-200 cursor-pointer"
+                >
+                  {copied ? (
+                    <Check className="size-4 text-accent" aria-hidden="true" />
+                  ) : (
+                    <Copy className="size-4" aria-hidden="true" />
+                  )}
+                  <span aria-live="polite">{copied ? t("cta.copied") : t("cta.copy")}</span>
+                </button>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      </main>
 
       {/* ====== Footer ====== */}
-      <footer className="border-t border-white/10 px-6 md:px-16 py-10 flex flex-col md:flex-row justify-between items-center gap-6 text-[10px] uppercase tracking-[0.3em] text-white/55">
-        <p>{t("footer.rights")}</p>
-        <div className="font-display text-2xl text-white tracking-tighter">
-          LE H<span className="text-accent animate-flicker">.</span>
+      <footer className="border-t border-white/10 px-6 md:px-16 pt-14 pb-8">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-end md:justify-between gap-10">
+          <div className="text-center md:text-left">
+            <a
+              href="#top"
+              className="inline-block font-display text-5xl md:text-6xl tracking-tighter text-white leading-none"
+            >
+              LE H<span className="text-accent">.</span>
+            </a>
+            <p className="mt-3 text-xs uppercase tracking-[0.3em] text-white/55">
+              {t("hero.location")}
+            </p>
+          </div>
+
+          <div className="text-center md:text-right">
+            <p className="text-accent font-bold uppercase tracking-[0.3em] text-xs mb-4">
+              {t("footer.follow")}
+            </p>
+            <ul className="flex flex-wrap justify-center md:justify-end gap-3">
+              {SOCIAL_LINKS.map((l) => (
+                <li key={l.label}>
+                  <a
+                    href={l.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${l.label} (${t("footer.newtab")})`}
+                    title={l.label}
+                    className="group relative flex size-12 items-center justify-center overflow-hidden border border-white/15 text-white/80 transition-[color,border-color,transform] duration-300 hover:border-accent hover:text-accent-foreground active:scale-95"
+                  >
+                    {/* orange fill rising on hover */}
+                    <span
+                      className="absolute inset-0 bg-accent translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0"
+                      aria-hidden="true"
+                    />
+                    <SocialIcon icon={l.icon} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div className="flex gap-8">
-          <a href="#" className="hover:text-accent transition-colors">Instagram</a>
-          <a href="#" className="hover:text-accent transition-colors">YouTube</a>
-          <a href="#" className="hover:text-accent transition-colors">LinkedIn</a>
+
+        <div className="max-w-7xl mx-auto mt-12 pt-6 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-3 text-xs uppercase tracking-[0.25em] text-white/45">
+          <p className="text-center md:text-left">{t("footer.rights")}</p>
+          <a
+            href={bookingHref}
+            className="inline-flex items-center min-h-11 hover:text-accent transition-colors normal-case tracking-normal text-sm"
+          >
+            {BOOKING_EMAIL}
+          </a>
         </div>
       </footer>
     </div>
